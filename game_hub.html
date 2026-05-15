@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Hub — Naila's Universe</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Syne:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --neon-cyan: #00f5ff;
+    --neon-pink: #ff2d78;
+    --neon-purple: #b200ff;
+    --gold: #ffd700;
+    --bg-deep: #04000d;
+    --bg-mid: #0a001a;
+    --card1: #0d0020;
+    --card2: #00100d;
+    --card3: #14000a;
+  }
+
+  @keyframes starfield {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-50%); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50%       { transform: translateY(-12px); }
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 0.5; }
+    50%       { opacity: 1; }
+  }
+
+  @keyframes shimmer {
+    0%   { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+
+  @keyframes scanline {
+    0%   { transform: translateY(-100%); }
+    100% { transform: translateY(100vh); }
+  }
+
+  @keyframes title-glow {
+    0%, 100% { text-shadow: 0 0 20px #fff, 0 0 40px var(--neon-cyan), 0 0 80px var(--neon-cyan); }
+    50%       { text-shadow: 0 0 30px #fff, 0 0 60px var(--neon-cyan), 0 0 120px var(--neon-cyan), 0 0 160px var(--neon-cyan); }
+  }
+
+  @keyframes badge-flicker {
+    0%, 95%, 100% { opacity: 1; }
+    96% { opacity: 0.4; }
+    97% { opacity: 1; }
+    98% { opacity: 0.2; }
+  }
+
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(40px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg-deep);
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* Stars */
+  .stars-wrap {
+    position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none;
+  }
+  .stars {
+    width: 100%; height: 200%;
+    background-image:
+      radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.9), transparent),
+      radial-gradient(1px 1px at 25% 8%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(1.5px 1.5px at 40% 30%, rgba(0,245,255,0.6), transparent),
+      radial-gradient(1px 1px at 55% 5%, rgba(255,255,255,0.8), transparent),
+      radial-gradient(1px 1px at 70% 20%, rgba(255,45,120,0.5), transparent),
+      radial-gradient(1.5px 1.5px at 85% 10%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(1px 1px at 5% 50%, rgba(255,255,255,0.6), transparent),
+      radial-gradient(1px 1px at 15% 65%, rgba(0,245,255,0.4), transparent),
+      radial-gradient(2px 2px at 30% 55%, rgba(255,255,255,0.5), transparent),
+      radial-gradient(1px 1px at 60% 45%, rgba(178,0,255,0.5), transparent),
+      radial-gradient(1px 1px at 75% 60%, rgba(255,255,255,0.8), transparent),
+      radial-gradient(1px 1px at 90% 70%, rgba(255,45,120,0.4), transparent),
+      radial-gradient(1px 1px at 20% 80%, rgba(255,255,255,0.6), transparent),
+      radial-gradient(1.5px 1.5px at 45% 90%, rgba(0,245,255,0.5), transparent),
+      radial-gradient(1px 1px at 65% 85%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(1px 1px at 80% 95%, rgba(178,0,255,0.4), transparent),
+      radial-gradient(1px 1px at 33% 40%, rgba(255,215,0,0.3), transparent),
+      radial-gradient(1px 1px at 50% 75%, rgba(255,255,255,0.5), transparent),
+      radial-gradient(2px 2px at 92% 35%, rgba(0,245,255,0.4), transparent),
+      radial-gradient(1px 1px at 7% 90%, rgba(255,255,255,0.6), transparent);
+    background-size: 100% 50%;
+    animation: starfield 60s linear infinite;
+  }
+
+  /* Scanline overlay */
+  .scanline {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 3px,
+      rgba(0,0,0,0.08) 3px,
+      rgba(0,0,0,0.08) 4px
+    );
+  }
+  .scanline::after {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 120px;
+    background: linear-gradient(to bottom, rgba(0,245,255,0.03), transparent);
+    animation: scanline 8s linear infinite;
+  }
+
+  /* Grid lines */
+  .grid-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    perspective: 600px;
+    transform-style: preserve-3d;
+  }
+
+  /* Content */
+  .content {
+    position: relative; z-index: 10;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0 20px 80px;
+  }
+
+  /* Header */
+  header {
+    width: 100%; text-align: center;
+    padding: 70px 20px 50px;
+    position: relative;
+  }
+
+  .header-eyebrow {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65em;
+    letter-spacing: 0.4em;
+    color: var(--neon-cyan);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    animation: badge-flicker 5s infinite;
+    display: block;
+  }
+
+  .header-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2.8em, 8vw, 5.5em);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    color: #fff;
+    animation: title-glow 3s ease-in-out infinite;
+    margin-bottom: 8px;
+  }
+
+  .header-sub {
+    display: inline-block;
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(0.85em, 2vw, 1.1em);
+    font-weight: 400;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 0.05em;
+    margin-top: 14px;
+    padding: 6px 22px;
+    border: 1px solid rgba(0,245,255,0.2);
+    border-radius: 100px;
+    background: rgba(0,245,255,0.04);
+  }
+
+  .header-sub span {
+    color: var(--neon-pink);
+    font-weight: 700;
+  }
+
+  /* Divider */
+  .divider {
+    width: 220px; height: 2px;
+    background: linear-gradient(to right, transparent, var(--neon-cyan), var(--neon-purple), transparent);
+    margin: 40px auto;
+    animation: pulse-glow 2.5s ease-in-out infinite;
+  }
+
+  /* Cards grid */
+  .cards {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 1100px;
+  }
+
+  .game-card {
+    position: relative;
+    width: 300px;
+    border-radius: 20px;
+    overflow: hidden;
+    padding: 40px 30px 36px;
+    transition: transform 0.35s cubic-bezier(0.23,1,0.32,1), box-shadow 0.35s ease;
+    animation: card-in 0.7s cubic-bezier(0.23,1,0.32,1) both;
+    cursor: pointer;
+  }
+
+  .game-card:nth-child(1) { animation-delay: 0.1s; }
+  .game-card:nth-child(2) { animation-delay: 0.25s; }
+  .game-card:nth-child(3) { animation-delay: 0.4s; }
+
+  .game-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 20px;
+    padding: 1.5px;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Card 1 — Arctic Fox */
+  .card-arctic {
+    background: radial-gradient(ellipse at top left, #001a40 0%, #04000d 70%);
+    box-shadow: 0 0 40px rgba(0,245,255,0.08), inset 0 1px 0 rgba(0,245,255,0.15);
+    animation-name: float, card-in;
+    animation-duration: 6s, 0.7s;
+    animation-delay: 0s, 0.1s;
+    animation-iteration-count: infinite, 1;
+    animation-fill-mode: none, both;
+    animation-timing-function: ease-in-out, cubic-bezier(0.23,1,0.32,1);
+  }
+  .card-arctic::before { background: linear-gradient(135deg, var(--neon-cyan), transparent 60%); }
+  .card-arctic:hover {
+    transform: translateY(-16px) scale(1.03);
+    box-shadow: 0 20px 60px rgba(0,245,255,0.25), 0 0 80px rgba(0,245,255,0.1), inset 0 1px 0 rgba(0,245,255,0.3);
+  }
+
+  /* Card 2 — Facility Escape */
+  .card-escape {
+    background: radial-gradient(ellipse at top right, #002010 0%, #04000d 70%);
+    box-shadow: 0 0 40px rgba(0,255,120,0.07), inset 0 1px 0 rgba(0,255,120,0.12);
+    animation-name: float, card-in;
+    animation-duration: 7s, 0.7s;
+    animation-delay: 0.8s, 0.25s;
+    animation-iteration-count: infinite, 1;
+    animation-fill-mode: none, both;
+    animation-timing-function: ease-in-out, cubic-bezier(0.23,1,0.32,1);
+  }
+  .card-escape::before { background: linear-gradient(135deg, #00ff78, transparent 60%); }
+  .card-escape:hover {
+    transform: translateY(-16px) scale(1.03);
+    box-shadow: 0 20px 60px rgba(0,255,120,0.2), 0 0 80px rgba(0,255,120,0.1), inset 0 1px 0 rgba(0,255,120,0.25);
+  }
+
+  /* Card 3 — Evie */
+  .card-evie {
+    background: radial-gradient(ellipse at bottom left, #200010 0%, #04000d 70%);
+    box-shadow: 0 0 40px rgba(255,45,120,0.08), inset 0 1px 0 rgba(255,45,120,0.15);
+    animation-name: float, card-in;
+    animation-duration: 5.5s, 0.7s;
+    animation-delay: 1.5s, 0.4s;
+    animation-iteration-count: infinite, 1;
+    animation-fill-mode: none, both;
+    animation-timing-function: ease-in-out, cubic-bezier(0.23,1,0.32,1);
+  }
+  .card-evie::before { background: linear-gradient(135deg, var(--neon-pink), transparent 60%); }
+  .card-evie:hover {
+    transform: translateY(-16px) scale(1.03);
+    box-shadow: 0 20px 60px rgba(255,45,120,0.25), 0 0 80px rgba(255,45,120,0.1), inset 0 1px 0 rgba(255,45,120,0.3);
+  }
+
+  /* Card badge */
+  .card-badge {
+    display: inline-block;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6em;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+  .badge-cyan  { background: rgba(0,245,255,0.12); color: var(--neon-cyan); border: 1px solid rgba(0,245,255,0.3); }
+  .badge-green { background: rgba(0,255,120,0.1);  color: #00ff78;          border: 1px solid rgba(0,255,120,0.25); }
+  .badge-pink  { background: rgba(255,45,120,0.12);color: var(--neon-pink);  border: 1px solid rgba(255,45,120,0.3); }
+
+  .card-icon {
+    font-size: 3.5em;
+    margin-bottom: 16px;
+    display: block;
+    filter: drop-shadow(0 0 12px currentColor);
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  .card-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.15em;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 10px;
+    line-height: 1.25;
+  }
+
+  .card-desc {
+    font-size: 0.82em;
+    color: rgba(255,255,255,0.45);
+    line-height: 1.6;
+    margin-bottom: 28px;
+  }
+
+  /* Play button */
+  .play-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.78em;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: all 0.25s cubic-bezier(0.23,1,0.32,1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .play-btn::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.12) 50%, transparent 70%);
+    background-size: 400px 100%;
+    animation: shimmer 2.5s linear infinite;
+  }
+
+  .btn-cyan {
+    background: linear-gradient(135deg, rgba(0,245,255,0.18), rgba(0,245,255,0.06));
+    border: 1.5px solid rgba(0,245,255,0.5);
+    color: var(--neon-cyan);
+    box-shadow: 0 0 20px rgba(0,245,255,0.15);
+  }
+  .btn-cyan:hover {
+    background: linear-gradient(135deg, rgba(0,245,255,0.35), rgba(0,245,255,0.12));
+    box-shadow: 0 0 40px rgba(0,245,255,0.4);
+    transform: scale(1.03);
+    color: #fff;
+  }
+
+  .btn-green {
+    background: linear-gradient(135deg, rgba(0,255,120,0.15), rgba(0,255,120,0.05));
+    border: 1.5px solid rgba(0,255,120,0.4);
+    color: #00ff78;
+    box-shadow: 0 0 20px rgba(0,255,120,0.12);
+  }
+  .btn-green:hover {
+    background: linear-gradient(135deg, rgba(0,255,120,0.3), rgba(0,255,120,0.1));
+    box-shadow: 0 0 40px rgba(0,255,120,0.35);
+    transform: scale(1.03);
+    color: #fff;
+  }
+
+  .btn-pink {
+    background: linear-gradient(135deg, rgba(255,45,120,0.18), rgba(255,45,120,0.06));
+    border: 1.5px solid rgba(255,45,120,0.45);
+    color: var(--neon-pink);
+    box-shadow: 0 0 20px rgba(255,45,120,0.15);
+  }
+  .btn-pink:hover {
+    background: linear-gradient(135deg, rgba(255,45,120,0.35), rgba(255,45,120,0.12));
+    box-shadow: 0 0 40px rgba(255,45,120,0.4);
+    transform: scale(1.03);
+    color: #fff;
+  }
+
+  .btn-arrow {
+    font-size: 1.1em;
+    transition: transform 0.2s;
+  }
+  .play-btn:hover .btn-arrow { transform: translateX(4px); }
+
+  /* Corner decoration */
+  .corner {
+    position: absolute;
+    width: 20px; height: 20px;
+    pointer-events: none;
+  }
+  .corner-tl { top: 12px; left: 12px; border-top: 2px solid; border-left: 2px solid; border-radius: 4px 0 0 0; }
+  .corner-br { bottom: 12px; right: 12px; border-bottom: 2px solid; border-right: 2px solid; border-radius: 0 0 4px 0; }
+  .cyan-corner  { border-color: rgba(0,245,255,0.4); }
+  .green-corner { border-color: rgba(0,255,120,0.35); }
+  .pink-corner  { border-color: rgba(255,45,120,0.4); }
+
+  /* Footer */
+  footer {
+    margin-top: 70px;
+    text-align: center;
+    font-size: 0.78em;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,0.2);
+    font-family: 'Orbitron', monospace;
+  }
+  footer span {
+    color: rgba(0,245,255,0.5);
+  }
+
+  /* Ambient orbs */
+  .orb {
+    position: fixed; border-radius: 50%;
+    filter: blur(90px); pointer-events: none; z-index: 0;
+    animation: pulse-glow 4s ease-in-out infinite;
+  }
+  .orb1 { width: 500px; height: 500px; top: -100px; left: -150px; background: rgba(0,245,255,0.06); }
+  .orb2 { width: 400px; height: 400px; bottom: -80px; right: -100px; background: rgba(255,45,120,0.07); animation-delay: 2s; }
+  .orb3 { width: 300px; height: 300px; top: 40%; left: 40%; background: rgba(178,0,255,0.05); animation-delay: 1s; }
+</style>
+</head>
+<body>
+
+<div class="stars-wrap"><div class="stars"></div></div>
+<div class="scanline"></div>
+<div class="grid-bg"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="content">
+  <header>
+    <span class="header-eyebrow">⚡ Welcome to the Universe</span>
+    <div class="header-title">GAME HUB</div>
+    <div class="header-sub">Created by <span>Naila Ayunda Paramitha</span></div>
+  </header>
+
+  <div class="divider"></div>
+
+  <div class="cards">
+
+    <!-- Arctic Fox Cosmos -->
+    <div class="game-card card-arctic">
+      <div class="corner corner-tl cyan-corner"></div>
+      <div class="corner corner-br cyan-corner"></div>
+      <span class="card-badge badge-cyan">Exploration</span>
+      <span class="card-icon">🦊</span>
+      <div class="card-title">Arctic Fox<br>Cosmos</div>
+      <p class="card-desc">Drift through frozen nebulae and cosmic tundra. A stellar journey awaits beyond the ice.</p>
+      <a class="play-btn btn-cyan" href="arctic_fox_cosmos.html">
+        Launch <span class="btn-arrow">→</span>
+      </a>
+    </div>
+
+    <!-- Facility Escape -->
+    <div class="game-card card-escape">
+      <div class="corner corner-tl green-corner"></div>
+      <div class="corner corner-br green-corner"></div>
+      <span class="card-badge badge-green">Survival</span>
+      <span class="card-icon">🏃</span>
+      <div class="card-title">Facility<br>Escape</div>
+      <p class="card-desc">Clock is ticking. Breach the compound, crack the code, and vanish before they catch you.</p>
+      <a class="play-btn btn-green" href="facility_escape.html">
+        Launch <span class="btn-arrow">→</span>
+      </a>
+    </div>
+
+    <!-- My Evie Game -->
+    <div class="game-card card-evie">
+      <div class="corner corner-tl pink-corner"></div>
+      <div class="corner corner-br pink-corner"></div>
+      <span class="card-badge badge-pink">Adventure</span>
+      <span class="card-icon">🎯</span>
+      <div class="card-title">My Evie<br>Game</div>
+      <p class="card-desc">Evie's world is yours to command. Aim true, move fast, and write your own legend.</p>
+      <a class="play-btn btn-pink" href="MyEvieGame.html">
+        Launch <span class="btn-arrow">→</span>
+      </a>
+    </div>
+
+  </div>
+
+  <footer>
+    <span>Game Hub v1.0</span> &nbsp;·&nbsp; Naila's Universe &nbsp;·&nbsp; All Systems Online ✦
+  </footer>
+</div>
+
+</body>
+</html>

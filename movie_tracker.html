@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upcoming Movies 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #080c12;
+            --surface: #0e1420;
+            --card: #111926;
+            --border: rgba(255,255,255,0.06);
+            --accent: #e8392d;
+            --accent2: #f5a623;
+            --text: #f0ece6;
+            --muted: #6b7585;
+            --tag-bg: rgba(255,255,255,0.07);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+            opacity: 0.025;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── HEADER ── */
+        header {
+            position: relative;
+            padding: 64px 40px 48px;
+            border-bottom: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        header::after {
+            content: '2026';
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(120px, 20vw, 240px);
+            color: rgba(255,255,255,0.025);
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        .header-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 6px;
+        }
+
+        .logo-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.7); }
+        }
+
+        h1 {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(36px, 6vw, 72px);
+            letter-spacing: 2px;
+            line-height: 1;
+        }
+
+        .meta-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 13px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .source-badge {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            border: 1px solid;
+        }
+
+        .source-badge.wikipedia { color: #4a9eff; border-color: rgba(74,158,255,0.3); background: rgba(74,158,255,0.08); }
+        .source-badge.dataset   { color: #4aff9e; border-color: rgba(74,255,158,0.3); background: rgba(74,255,158,0.08); }
+        .source-badge.seed      { color: var(--muted); border-color: rgba(107,117,133,0.3); background: rgba(107,117,133,0.08); }
+        .source-badge.loading   { color: var(--accent2); border-color: rgba(245,166,35,0.3); background: rgba(245,166,35,0.08); }
+        .source-badge.error     { color: var(--accent); border-color: rgba(232,57,45,0.3); background: rgba(232,57,45,0.08); }
+
+        /* ── CONTROLS ── */
+        .controls {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 28px 40px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .search-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 200px;
+            max-width: 360px;
+        }
+
+        .search-wrap svg {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            width: 16px; height: 16px;
+            pointer-events: none;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 11px 16px 11px 42px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus { border-color: rgba(232,57,45,0.5); }
+        input::placeholder { color: var(--muted); }
+
+        .genre-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+        .month-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+        .month-btn {
+            padding: 7px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.18s;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .month-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+        .month-btn.active { background: var(--surface); border-color: rgba(255,255,255,0.3); color: var(--text); }
+        .month-btn.is-current.active { border-color: #4ade80; color: #4ade80; }
+        .month-btn.is-past.active   { border-color: #f87171; color: #f87171; }
+        .month-btn.is-future.active { border-color: rgba(255,255,255,0.3); color: var(--text); }
+
+        .filter-btn {
+            padding: 7px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.18s;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .filter-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+        .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+        .count-badge { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+        /* ── SKELETON ── */
+        .skeleton-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            padding: 40px;
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .skeleton-card {
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 20px 22px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .skeleton-line {
+            height: 12px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, var(--surface) 25%, #1a2535 50%, var(--surface) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        .skeleton-line.title  { height: 18px; width: 80%; }
+        .skeleton-line.short  { width: 45%; }
+        .skeleton-line.medium { width: 65%; }
+
+        @keyframes shimmer {
+            0%   { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* ── GRID ── */
+        main {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 40px 40px 80px;
+        }
+
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── CARD ── */
+        .movie-card {
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 20px 22px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+            animation: fadeUp 0.35s ease both;
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        /* Subtle left accent stripe based on genre color */
+        .movie-card::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 3px;
+            background: var(--genre-color, var(--accent));
+            border-radius: 12px 0 0 12px;
+        }
+
+        .movie-card:hover {
+            border-color: rgba(255,255,255,0.18);
+            box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+            transform: translateY(-2px);
+        }
+
+        .imdb-hint {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            color: var(--accent2);
+            opacity: 0;
+            transition: opacity 0.18s;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .movie-card:hover .imdb-hint { opacity: 1; }
+
+
+        /* ── Card top row: genre kiri, release month kanan ── */
+        .card-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        /* ── Release month badge ── */
+        .release-month-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .release-month-badge.current {
+            background: rgba(34, 197, 94, 0.15);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.35);
+        }
+        .release-month-badge.past {
+            background: rgba(232, 57, 45, 0.12);
+            color: #f87171;
+            border: 1px solid rgba(232, 57, 45, 0.3);
+        }
+        .release-month-badge.future {
+            background: rgba(107, 117, 133, 0.12);
+            color: var(--muted);
+            border: 1px solid rgba(107, 117, 133, 0.25);
+        }
+        /* ── Genre badge ── */
+        .genre-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            width: fit-content;
+            background: rgba(255,255,255,0.06);
+            color: var(--genre-color, var(--accent2));
+            border: 1px solid rgba(255,255,255,0.08);
+            flex-shrink: 0;
+        }
+
+        /* ── Title ── */
+        /* ── Title row: judul kiri, IMDb hint kanan ── */
+        .title-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .title-row .movie-title {
+            margin-bottom: 0;
+        }
+
+        .movie-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 20px;
+            letter-spacing: 0.5px;
+            line-height: 1.2;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        /* ── Director line ── */
+        .movie-director {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            min-height: 16px;
+        }
+
+        .movie-director span { color: rgba(255,255,255,0.45); }
+
+        /* ── Divider ── */
+        .card-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 12px 0;
+        }
+
+        /* ── Bottom row ── */
+        .card-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .release-date {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .production-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 100%;
+        }
+
+        /* ── Cast pills ── */
+        .stars-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 10px;
+        }
+
+        .star-pill {
+            padding: 3px 8px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 4px;
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+            white-space: nowrap;
+        }
+
+        /* ── EMPTY / ERROR states ── */
+        .state-msg {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--muted);
+            display: none;
+        }
+
+        .state-msg svg { width: 48px; height: 48px; margin-bottom: 16px; opacity: 0.3; }
+        .state-msg h3 { font-size: 18px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+
+        footer {
+            border-top: 1px solid var(--border);
+            text-align: center;
+            padding: 20px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 600px) {
+            header, .controls, main { padding-left: 20px; padding-right: 20px; }
+            .movie-grid { grid-template-columns: 1fr; gap: 12px; }
+            .skeleton-grid { padding: 20px; grid-template-columns: 1fr; gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div class="logo-row">
+            <div class="logo-dot"></div>
+            <span style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted)">Now Tracking</span>
+        </div>
+        <h1>Upcoming Movies</h1>
+        <div class="meta-row">
+            <p class="subtitle">2026 Theatrical Releases</p>
+            <span class="source-badge loading" id="sourceBadge">Loading...</span>
+            <span class="subtitle" id="updatedAt" style="display:none"></span>
+        </div>
+        <div class="header-creator" style="margin-top: 12px; font-size: 14px; color: rgba(255,255,255,0.45); letter-spacing: 0.05em;">
+            Created by <span style="color: var(--accent); font-weight: 600;">Naila Ayunda Paramitha</span>
+        </div>
+    </div>
+</header>
+
+<div class="controls" id="controls" style="display:none">
+    <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Search title, director, cast...">
+    </div>
+    <div class="genre-filters" id="genreFilters"></div>
+    <div class="month-filters" id="monthFilters"></div>
+    <span class="count-badge" id="countBadge"></span>
+</div>
+
+<!-- Loading skeleton -->
+<div class="skeleton-grid" id="skeletonGrid">
+    <div class="skeleton-card" style="animation-delay:0ms">
+        <div class="skeleton-line short"></div>
+        <div class="skeleton-line title"></div>
+        <div class="skeleton-line medium"></div>
+        <div class="skeleton-line short"></div>
+    </div>
+    <div class="skeleton-card" style="animation-delay:60ms">
+        <div class="skeleton-line short"></div>
+        <div class="skeleton-line title"></div>
+        <div class="skeleton-line medium"></div>
+        <div class="skeleton-line short"></div>
+    </div>
+    <div class="skeleton-card" style="animation-delay:120ms">
+        <div class="skeleton-line short"></div>
+        <div class="skeleton-line title"></div>
+        <div class="skeleton-line medium"></div>
+        <div class="skeleton-line short"></div>
+    </div>
+    <div class="skeleton-card" style="animation-delay:180ms">
+        <div class="skeleton-line short"></div>
+        <div class="skeleton-line title"></div>
+        <div class="skeleton-line medium"></div>
+        <div class="skeleton-line short"></div>
+    </div>
+    <div class="skeleton-card" style="animation-delay:240ms">
+        <div class="skeleton-line short"></div>
+        <div class="skeleton-line title"></div>
+        <div class="skeleton-line medium"></div>
+        <div class="skeleton-line short"></div>
+    </div>
+    <div class="skeleton-card" style="animation-delay:300ms">
+        <div class="skeleton-line short"></div>
+        <div class="skeleton-line title"></div>
+        <div class="skeleton-line medium"></div>
+        <div class="skeleton-line short"></div>
+    </div>
+</div>
+
+<main>
+    <div class="movie-grid" id="movieGrid"></div>
+
+    <div class="state-msg" id="noResults">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <h3>No movies found</h3>
+        <p>Try a different search or genre filter.</p>
+    </div>
+
+    <div class="state-msg" id="errorState">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+        </svg>
+        <h3>Could not load data</h3>
+        <p id="errorMsg">data.json not found. Run the GitHub Actions workflow first.</p>
+    </div>
+</main>
+
+<footer>
+    Auto-refreshed daily via GitHub Actions &nbsp;|&nbsp;
+    Sources: Wikipedia · IMDB · Hollywood Reporter
+</footer>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+let ALL_MOVIES = [];
+let activeGenre = 'All';
+let activeMonth = 'All';
+let searchQuery = '';
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+async function boot() {
+    try {
+        // In GitHub Pages, data.json is at root of docs/
+        const res = await fetch('data.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const payload = await res.json();
+        ALL_MOVIES = payload.movies || [];
+
+        // Update source badge
+        const badge = document.getElementById('sourceBadge');
+        badge.textContent = payload.source || 'unknown';
+        badge.className = 'source-badge ' + (payload.source || 'seed');
+
+        // Updated timestamp
+        if (payload.updated) {
+            const d = new Date(payload.updated);
+            document.getElementById('updatedAt').textContent =
+                'Updated ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            document.getElementById('updatedAt').style.display = '';
+        }
+
+        hideSkeleton();
+        buildGenreFilters();
+        buildMonthFilters();
+        buildSearch();
+        render();
+
+    } catch (err) {
+        hideSkeleton();
+        document.getElementById('sourceBadge').textContent = 'Error';
+        document.getElementById('sourceBadge').className = 'source-badge error';
+        document.getElementById('errorMsg').textContent = err.message;
+        document.getElementById('errorState').style.display = 'block';
+    }
+}
+
+function hideSkeleton() {
+    document.getElementById('skeletonGrid').style.display = 'none';
+    document.getElementById('controls').style.display = 'flex';
+}
+
+// ── Genre filter buttons ──────────────────────────────────────────────────────
+function buildGenreFilters() {
+    const genres = ['All', ...[...new Set(ALL_MOVIES.map(m => m.genre))].sort()];
+    const container = document.getElementById('genreFilters');
+    container.innerHTML = '';
+
+    genres.forEach(g => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn' + (g === 'All' ? ' active' : '');
+        btn.textContent = g;
+        btn.onclick = () => {
+            activeGenre = g;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            render();
+        };
+        container.appendChild(btn);
+    });
+}
+
+// ── Month filter buttons ─────────────────────────────────────────────────────
+function buildMonthFilters() {
+    const MONTH_ORDER = ['January','February','March','April','May','June',
+                         'July','August','September','October','November','December'];
+    const now = new Date();
+    const curMonthStr = now.toLocaleString('en-US', { month: 'long' }) + ' ' + now.getFullYear();
+
+    const months = [...new Set(ALL_MOVIES.map(m => m.release_month).filter(Boolean))];
+    months.sort((a, b) => {
+        const [am, ay] = [MONTH_ORDER.indexOf(a.split(' ')[0]), parseInt(a.split(' ')[1])];
+        const [bm, by] = [MONTH_ORDER.indexOf(b.split(' ')[0]), parseInt(b.split(' ')[1])];
+        return ay !== by ? ay - by : am - bm;
+    });
+
+    const container = document.getElementById('monthFilters');
+    container.innerHTML = '';
+    if (!months.length) return;
+
+    // "All" button
+    const allBtn = document.createElement('button');
+    allBtn.className = 'month-btn active';
+    allBtn.textContent = 'All months';
+    allBtn.dataset.month = 'All';
+    allBtn.onclick = () => setMonth('All');
+    container.appendChild(allBtn);
+
+    months.forEach(m => {
+        const relDate = new Date(m + ' 1');
+        const curDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        let state = relDate < curDate ? 'is-past' : relDate > curDate ? 'is-future' : 'is-current';
+
+        const btn = document.createElement('button');
+        btn.className = `month-btn ${state}`;
+        btn.dataset.month = m;
+
+        const icon = state === 'is-current' ? '🟢 ' : state === 'is-past' ? '🔴 ' : '';
+        btn.textContent = icon + m;
+        btn.onclick = () => setMonth(m);
+        container.appendChild(btn);
+    });
+}
+
+function setMonth(m) {
+    activeMonth = m;
+    document.querySelectorAll('.month-btn').forEach(b => {
+        b.classList.remove('active');
+        if (b.dataset.month === m) b.classList.add('active');
+    });
+    render();
+}
+
+// ── Search ───────────────────────────────────────────────────────────────────
+function buildSearch() {
+    document.getElementById('searchInput').addEventListener('input', e => {
+        searchQuery = e.target.value.toLowerCase();
+        render();
+    });
+}
+
+// ── Render ───────────────────────────────────────────────────────────────────
+function render() {
+    const grid      = document.getElementById('movieGrid');
+    const noResults = document.getElementById('noResults');
+    const countBadge = document.getElementById('countBadge');
+
+    const filtered = ALL_MOVIES.filter(m => {
+        const matchGenre  = activeGenre === 'All' || m.genre === activeGenre;
+        const matchMonth  = activeMonth === 'All' || m.release_month === activeMonth;
+        const matchSearch = !searchQuery ||
+            (m.date      || '').toLowerCase().includes(searchQuery) ||
+            (m.director  || '').toLowerCase().includes(searchQuery) ||
+            (m.stars || []).some(s => s.toLowerCase().includes(searchQuery));
+        return matchGenre && matchMonth && matchSearch;
+    });
+
+    countBadge.textContent = `${filtered.length} film${filtered.length !== 1 ? 's' : ''}`;
+
+    if (filtered.length === 0) {
+        grid.innerHTML = '';
+        noResults.style.display = 'block';
+        return;
+    }
+
+    noResults.style.display = 'none';
+    grid.innerHTML = filtered.map((m, i) => movieCard(m, i)).join('');
+}
+
+// ── Genre → accent color ──────────────────────────────────────────────────────
+const GENRE_COLORS = {
+    'Action':    '#e8392d',
+    'Sci-Fi':    '#3d9eff',
+    'Horror':    '#9b5de5',
+    'Animation': '#f5a623',
+    'Comedy':    '#06d6a0',
+    'Romance':   '#ff6b9d',
+    'Drama':     '#adb5bd',
+    'Thriller':  '#fd8c00',
+    'Fantasy':   '#c77dff',
+    'War':       '#8d99ae',
+};
+
+// ── Card template ─────────────────────────────────────────────────────────────
+function movieCard(m, i) {
+    const delay = (i % 12) * 35;
+    const color = GENRE_COLORS[m.genre] || '#6b7585';
+
+    // Filter junk: stars must be real names (not digits or bare brackets)
+    const cleanStars = (m.stars || [])
+        .filter(s => s && s.trim().length > 2
+            && !/^[\[\]\d\s]+$/.test(s)
+            && s.toLowerCase() !== 'tba'
+            && s.toLowerCase() !== 'tbd')
+        .slice(0, 3);
+
+    const starsHtml = cleanStars
+        .map(s => `<span class="star-pill">${esc(s)}</span>`).join('');
+
+    // Filter junk director (bare "[", digits, etc.)
+    const cleanDir = m.director && m.director.trim()
+        && !/^[\[\]\d\s]+$/.test(m.director.trim())
+        ? m.director.trim() : '';
+
+    const directorHtml = cleanDir
+        ? `<div class="movie-director"><span>dir.</span> ${esc(cleanDir)}</div>`
+        : '';
+
+    // JSON mapping: m.date = actual movie title, m.title = production company
+    const displayTitle = (m.date || 'TBD').replace(/,?\s*2026\s*$/i, '').trim();
+    const production = m.title || '';
+
+    // IMDb search URL dari judul film
+    const imdbUrl = `https://www.imdb.com/find/?q=${encodeURIComponent(displayTitle)}&s=tt&ttype=ft`;
+
+    // Release month badge
+    const relMonth = (m.release_month || '').trim();
+    let relBadgeHtml = '';
+    if (relMonth) {
+        const now = new Date();
+        const curLabel = now.toLocaleString('en-US', { month: 'long' }) + ' ' + now.getFullYear();
+        // Parse relMonth e.g. "May 2026"
+        const relDate = new Date(relMonth + ' 1');
+        const curDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        let badgeClass = 'future';
+        let badgeIcon = '🗓️';
+        if (relDate.getFullYear() === curDate.getFullYear() && relDate.getMonth() === curDate.getMonth()) {
+            badgeClass = 'current';
+            badgeIcon = '🟢';
+        } else if (relDate < curDate) {
+            badgeClass = 'past';
+            badgeIcon = '🔴';
+        }
+        relBadgeHtml = `<span class="release-month-badge ${badgeClass}">${badgeIcon} ${esc(relMonth)}</span>`;
+    }
+
+    return `
+    <a class="movie-card" href="${imdbUrl}" target="_blank" rel="noopener noreferrer" style="animation-delay:${delay}ms;--genre-color:${color}">
+        <div class="card-top-row">
+            <span class="genre-tag">${esc(m.genre || 'Unknown')}</span>
+            ${relBadgeHtml}
+        </div>
+        <div class="title-row">
+            <div class="movie-title">${esc(displayTitle)}</div>
+            <div class="imdb-hint">IMDb →</div>
+        </div>
+        ${directorHtml}
+        <div class="card-divider"></div>
+        ${production ? `<div class="production-label">🎬 ${esc(production)}</div>` : ''}
+        ${starsHtml ? `<div class="stars-row">${starsHtml}</div>` : ''}
+    </a>`;
+}
+
+function esc(str) {
+    return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Go ────────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>

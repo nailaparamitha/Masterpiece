@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Veil of Cosmos — Arctic Fox</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0c1a;
+    --deep: #060810;
+    --snow: #e8eef7;
+    --frost: #a8c4e0;
+    --cosmos1: #7b4fa6;
+    --cosmos2: #3a6fd8;
+    --cosmos3: #c962e8;
+    --gold: #f5c842;
+    --robin: #e8521a;
+    --panel-bg: rgba(10,12,26,0.88);
+    --glow: 0 0 30px rgba(123,79,166,0.6);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--deep);
+    color: var(--snow);
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 18px;
+    line-height: 1.75;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ── CANVAS LAYER ── */
+  #bg-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+  }
+
+  /* ── GAME WRAPPER ── */
+  #game {
+    position: relative;
+    z-index: 10;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── SCENE STAGE ── */
+  #scene-stage {
+    position: relative;
+    width: min(700px, 95vw);
+    height: min(500px, 75vh);
+    margin: 0 auto;
+  }
+
+  /* Sprite canvas */
+  #sprite-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 18px;
+    border: 1px solid rgba(168,196,224,0.15);
+    box-shadow: var(--glow), inset 0 0 80px rgba(0,0,0,0.5);
+  }
+
+  /* ── DIALOGUE BOX ── */
+  #dialogue-box {
+    position: relative;
+    z-index: 20;
+    width: min(700px, 95vw);
+    margin: 12px auto 0;
+    background: var(--panel-bg);
+    border: 1px solid rgba(168,196,224,0.18);
+    border-radius: 14px;
+    padding: 18px 26px 16px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #speaker-name {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity: 0.85;
+    min-height: 14px;
+  }
+
+  #dialogue-text {
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--snow);
+    min-height: 52px;
+    font-style: italic;
+  }
+
+  /* cursor blink */
+  #cursor {
+    display: inline-block;
+    width: 8px;
+    height: 16px;
+    background: var(--frost);
+    margin-left: 3px;
+    vertical-align: middle;
+    animation: blink 0.9s step-end infinite;
+  }
+  @keyframes blink { 50%{opacity:0} }
+
+  /* ── CHOICES ── */
+  #choices {
+    position: relative;
+    z-index: 20;
+    width: min(700px, 95vw);
+    margin: 8px auto 0;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .choice-btn {
+    background: rgba(123,79,166,0.18);
+    border: 1px solid rgba(123,79,166,0.55);
+    color: var(--frost);
+    font-family: 'Crimson Pro', serif;
+    font-size: 15px;
+    font-style: italic;
+    padding: 9px 22px;
+    border-radius: 40px;
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 0.3px;
+  }
+  .choice-btn:hover {
+    background: rgba(123,79,166,0.45);
+    border-color: var(--cosmos3);
+    color: #fff;
+    box-shadow: 0 0 18px rgba(201,98,232,0.4);
+    transform: translateY(-2px);
+  }
+
+  /* ── TITLE SCREEN ── */
+  #title-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: transparent;
+    animation: fadeInTitle 1.8s ease forwards;
+  }
+  @keyframes fadeInTitle { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+
+  #title-screen h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(22px, 5vw, 44px);
+    color: var(--snow);
+    text-shadow: 0 0 40px rgba(123,79,166,0.9), 0 0 80px rgba(58,111,216,0.5);
+    letter-spacing: 3px;
+    text-align: center;
+    line-height: 1.3;
+  }
+  #title-screen .subtitle {
+    font-family: 'Crimson Pro', serif;
+    font-size: 16px;
+    color: var(--frost);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  #title-screen .fox-art {
+    font-size: clamp(60px, 12vw, 110px);
+    filter: drop-shadow(0 0 30px rgba(123,79,166,0.8));
+    animation: floatFox 3s ease-in-out infinite;
+  }
+  @keyframes floatFox {
+    0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)}
+  }
+
+  #start-btn {
+    margin-top: 10px;
+    background: transparent;
+    border: 1px solid rgba(245,200,66,0.6);
+    color: var(--gold);
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    padding: 13px 36px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+  }
+  #start-btn:hover {
+    background: rgba(245,200,66,0.12);
+    box-shadow: 0 0 30px rgba(245,200,66,0.4);
+    transform: scale(1.04);
+  }
+
+  /* ── POWER FLASH OVERLAY ── */
+  #flash-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  /* ── COSMIC POWER SCREEN ── */
+  #cosmos-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    text-align: center;
+    padding: 40px;
+    background: radial-gradient(ellipse at center, rgba(123,79,166,0.3) 0%, transparent 70%);
+  }
+  #cosmos-screen .cosmos-fox {
+    font-size: clamp(80px, 15vw, 140px);
+    filter: drop-shadow(0 0 40px #c962e8) drop-shadow(0 0 80px #3a6fd8);
+    animation: cosmicPulse 2s ease-in-out infinite;
+  }
+  @keyframes cosmicPulse {
+    0%,100%{filter:drop-shadow(0 0 40px #c962e8) drop-shadow(0 0 80px #3a6fd8) hue-rotate(0deg)}
+    50%{filter:drop-shadow(0 0 70px #3a6fd8) drop-shadow(0 0 120px #c962e8) hue-rotate(60deg)}
+  }
+  #cosmos-screen h2 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(18px, 4vw, 36px);
+    background: linear-gradient(135deg, var(--gold), var(--cosmos3), var(--cosmos2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    line-height: 1.3;
+  }
+  #cosmos-screen p {
+    font-size: 17px;
+    color: var(--frost);
+    max-width: 480px;
+    font-style: italic;
+    line-height: 1.8;
+  }
+  #cosmos-screen #play-again {
+    margin-top: 14px;
+    background: transparent;
+    border: 1px solid rgba(201,98,232,0.6);
+    color: var(--cosmos3);
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    padding: 12px 30px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+  }
+  #cosmos-screen #play-again:hover {
+    background: rgba(201,98,232,0.15);
+    box-shadow: 0 0 25px rgba(201,98,232,0.4);
+  }
+
+  /* ── STAT BAR ── */
+  #stat-bar {
+    position: fixed;
+    top: 16px;
+    right: 20px;
+    z-index: 50;
+    display: none;
+    gap: 12px;
+    align-items: center;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: rgba(168,196,224,0.7);
+  }
+
+  /* utility */
+  .hidden { display: none !important; }
+  .fade-in { animation: fadeIn 0.6s ease forwards; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+</style>
+</head>
+<body>
+
+<!-- BG stars -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- Flash overlay -->
+<div id="flash-overlay"></div>
+
+<!-- Title Screen -->
+<div id="title-screen">
+  <div class="fox-art">🦊</div>
+  <h1>Veil of Cosmos</h1>
+  <p class="subtitle">An Arctic Tale</p>
+  <button id="start-btn" onclick="startGame()">Begin Journey</button>
+</div>
+
+<!-- Cosmic ending screen -->
+<div id="cosmos-screen">
+  <div class="cosmos-fox">🦊</div>
+  <h2>Bearer of the Cosmos</h2>
+  <p id="cosmos-msg">The arctic fox opened his eyes. The stars themselves bowed to him — the vast, ancient power of the cosmos now coursing through his silver fur, burning cold and infinite.</p>
+  <button id="play-again" onclick="location.reload()">Journey Again</button>
+</div>
+
+<!-- Main game -->
+<div id="game">
+  <div id="scene-stage">
+    <canvas id="sprite-canvas"></canvas>
+  </div>
+  <div id="dialogue-box">
+    <div id="speaker-name"></div>
+    <div id="dialogue-text"><span id="cursor"></span></div>
+  </div>
+  <div id="choices"></div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+//   BG CANVAS — Stars + Aurora
+// ─────────────────────────────────────────
+const bgC = document.getElementById('bg-canvas');
+const bgCtx = bgC.getContext('2d');
+let stars = [], auroras = [];
+
+function resizeBg() {
+  bgC.width = window.innerWidth;
+  bgC.height = window.innerHeight;
+}
+resizeBg();
+window.addEventListener('resize', resizeBg);
+
+function initStars() {
+  stars = [];
+  for (let i = 0; i < 220; i++) {
+    stars.push({
+      x: Math.random() * bgC.width,
+      y: Math.random() * bgC.height * 0.75,
+      r: Math.random() * 1.4 + 0.2,
+      alpha: Math.random() * 0.7 + 0.3,
+      twinkleSpeed: Math.random() * 0.02 + 0.005,
+      twinkleOffset: Math.random() * Math.PI * 2
+    });
+  }
+  auroras = [];
+  for (let i = 0; i < 3; i++) {
+    auroras.push({
+      y: bgC.height * (0.1 + i * 0.08),
+      amplitude: 30 + Math.random() * 40,
+      wavelength: 300 + Math.random() * 300,
+      speed: 0.0005 + Math.random() * 0.0005,
+      hue: [160, 200, 280][i],
+      offset: Math.random() * Math.PI * 2
+    });
+  }
+}
+initStars();
+window.addEventListener('resize', initStars);
+
+let bgTime = 0;
+let cosmicMode = false;
+function drawBg() {
+  bgTime++;
+  bgCtx.clearRect(0, 0, bgC.width, bgC.height);
+
+  // Sky gradient
+  const sky = bgCtx.createLinearGradient(0, 0, 0, bgC.height);
+  if (cosmicMode) {
+    sky.addColorStop(0, '#0a0218');
+    sky.addColorStop(0.5, '#11052e');
+    sky.addColorStop(1, '#0d0820');
+  } else {
+    sky.addColorStop(0, '#060810');
+    sky.addColorStop(0.6, '#0c1128');
+    sky.addColorStop(1, '#1a2240');
+  }
+  bgCtx.fillStyle = sky;
+  bgCtx.fillRect(0, 0, bgC.width, bgC.height);
+
+  // Stars
+  for (const s of stars) {
+    const tw = Math.sin(bgTime * s.twinkleSpeed + s.twinkleOffset) * 0.3 + 0.7;
+    bgCtx.beginPath();
+    bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    if (cosmicMode) {
+      const hue = (bgTime * 0.5 + s.x * 0.5) % 360;
+      bgCtx.fillStyle = `hsla(${hue},80%,80%,${s.alpha * tw})`;
+    } else {
+      bgCtx.fillStyle = `rgba(220,230,255,${s.alpha * tw})`;
+    }
+    bgCtx.fill();
+  }
+
+  // Aurora
+  for (const a of auroras) {
+    bgCtx.save();
+    bgCtx.globalAlpha = 0.13;
+    for (let stripe = 0; stripe < 6; stripe++) {
+      const grad = bgCtx.createLinearGradient(0, a.y - a.amplitude, 0, a.y + a.amplitude + stripe * 12);
+      const h = cosmicMode ? (a.hue + bgTime * 0.3) % 360 : a.hue;
+      grad.addColorStop(0, `hsla(${h},80%,60%,0)`);
+      grad.addColorStop(0.5, `hsla(${h},80%,60%,0.9)`);
+      grad.addColorStop(1, `hsla(${h},80%,60%,0)`);
+      bgCtx.strokeStyle = grad;
+      bgCtx.lineWidth = 12 + stripe * 4;
+      bgCtx.beginPath();
+      for (let x = 0; x < bgC.width; x += 4) {
+        const y = a.y + Math.sin((x / a.wavelength + bgTime * a.speed + a.offset) * Math.PI * 2) * a.amplitude + stripe * 8;
+        x === 0 ? bgCtx.moveTo(x, y) : bgCtx.lineTo(x, y);
+      }
+      bgCtx.stroke();
+    }
+    bgCtx.restore();
+  }
+
+  // Snow ground
+  const ground = bgCtx.createLinearGradient(0, bgC.height * 0.78, 0, bgC.height);
+  ground.addColorStop(0, cosmicMode ? 'rgba(80,40,120,0.6)' : 'rgba(180,200,230,0.35)');
+  ground.addColorStop(1, cosmicMode ? 'rgba(50,20,90,0.9)' : 'rgba(200,220,245,0.6)');
+  bgCtx.fillStyle = ground;
+  bgCtx.fillRect(0, bgC.height * 0.78, bgC.width, bgC.height * 0.22);
+
+  // Ground shimmer line
+  bgCtx.strokeStyle = cosmicMode ? 'rgba(180,100,255,0.3)' : 'rgba(200,220,255,0.25)';
+  bgCtx.lineWidth = 1;
+  bgCtx.beginPath();
+  bgCtx.moveTo(0, bgC.height * 0.78);
+  bgCtx.lineTo(bgC.width, bgC.height * 0.78);
+  bgCtx.stroke();
+
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ─────────────────────────────────────────
+//   SPRITE CANVAS — Characters
+// ─────────────────────────────────────────
+const sc = document.getElementById('sprite-canvas');
+const ctx = sc.getContext('2d');
+let spriteTime = 0;
+let scene = 'idle';
+let foxX = 0.25, foxY = 0.72;
+let robinX = 0.65, robinY = 0.55;
+let robinVisible = true;
+let orb = { x: 0.72, y: 0.65, radius: 0.06, visible: false };
+let foxGlow = false;
+let foxAsleep = false;
+
+function resizeSC() {
+  sc.width = sc.offsetWidth * window.devicePixelRatio;
+  sc.height = sc.offsetHeight * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+resizeSC();
+window.addEventListener('resize', resizeSC);
+
+function W() { return sc.offsetWidth; }
+function H() { return sc.offsetHeight; }
+
+function drawSprites() {
+  spriteTime++;
+  ctx.clearRect(0, 0, W(), H());
+
+  // ground mist
+  const mist = ctx.createLinearGradient(0, H()*0.65, 0, H());
+  mist.addColorStop(0, 'transparent');
+  mist.addColorStop(1, foxGlow ? 'rgba(100,40,180,0.25)' : 'rgba(180,200,230,0.15)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, H()*0.65, W(), H()*0.35);
+
+  // Orb / magic source
+  if (orb.visible) {
+    const r = W() * orb.radius;
+    const pulse = Math.sin(spriteTime * 0.06) * 0.15 + 1;
+    // outer glow rings
+    for (let i = 3; i >= 1; i--) {
+      const g = ctx.createRadialGradient(W()*orb.x, H()*orb.y, 0, W()*orb.x, H()*orb.y, r * pulse * (1 + i*0.5));
+      g.addColorStop(0, `rgba(160,80,240,${0.06 * i})`);
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(W()*orb.x, H()*orb.y, r * pulse * (1 + i*0.5), 0, Math.PI*2);
+      ctx.fill();
+    }
+    // core
+    const cg = ctx.createRadialGradient(W()*orb.x, H()*orb.y-r*0.2, 0, W()*orb.x, H()*orb.y, r*pulse);
+    cg.addColorStop(0, '#fff');
+    cg.addColorStop(0.3, '#c962e8');
+    cg.addColorStop(0.7, '#3a6fd8');
+    cg.addColorStop(1, 'transparent');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(W()*orb.x, H()*orb.y, r*pulse, 0, Math.PI*2);
+    ctx.fill();
+
+    // orbiting particles
+    for (let p = 0; p < 6; p++) {
+      const angle = spriteTime * 0.04 + p * (Math.PI*2/6);
+      const px = W()*orb.x + Math.cos(angle) * r * pulse * 1.6;
+      const py = H()*orb.y + Math.sin(angle) * r * pulse * 0.7;
+      ctx.fillStyle = `rgba(200,150,255,${0.6 + Math.sin(angle)*0.3})`;
+      ctx.beginPath();
+      ctx.arc(px, py, 3, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  // Robin 🐦
+  if (robinVisible) {
+    const flyOff = scene === 'robin_flee';
+    const ry = flyOff ? H()*robinY - spriteTime * 2 : H()*(robinY + Math.sin(spriteTime*0.04)*0.012);
+    const rx = flyOff ? W()*robinX + spriteTime * 1.5 : W()*robinX;
+    const wingFlap = Math.sin(spriteTime * (flyOff ? 0.4 : 0.12)) > 0 ? '🐦' : '🐦';
+    ctx.font = `${W()*0.09}px serif`;
+    ctx.textAlign = 'center';
+    ctx.save();
+    if (flyOff) ctx.globalAlpha = Math.max(0, 1 - spriteTime/60);
+    ctx.fillText('🐦', rx, ry);
+    ctx.restore();
+  }
+
+  // Fox 🦊
+  const floatY = foxAsleep ? 0 : Math.sin(spriteTime*0.03)*0.008;
+  const fY = H()*(foxY + floatY);
+  const fX = W()*foxX + (scene === 'fox_approach' ? Math.min(spriteTime * 1.2, W()*0.2) : 0);
+
+  if (foxGlow) {
+    for (let i = 4; i >= 1; i--) {
+      const hue = (spriteTime * 2 + i*30) % 360;
+      const gg = ctx.createRadialGradient(fX, fY, 0, fX, fY, W()*0.12*i);
+      gg.addColorStop(0, `hsla(${hue},80%,70%,0.12)`);
+      gg.addColorStop(1, 'transparent');
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(fX, fY, W()*0.12*i, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  ctx.font = `${W()*0.13}px serif`;
+  ctx.textAlign = 'center';
+  if (foxAsleep) {
+    // sleeping fox — slight rotation
+    ctx.save();
+    ctx.translate(fX, fY);
+    ctx.rotate(0.3);
+    ctx.fillText('🦊', 0, 0);
+    ctx.restore();
+    // zzz
+    ctx.font = `${W()*0.04}px serif`;
+    ctx.fillStyle = 'rgba(180,200,255,0.8)';
+    ctx.fillText('z z z', fX + W()*0.07, fY - H()*0.07);
+  } else {
+    ctx.fillText('🦊', fX, fY);
+  }
+
+  // Cosmic star particles around fox when powered
+  if (foxGlow) {
+    for (let p = 0; p < 10; p++) {
+      const angle = spriteTime * 0.05 + p * (Math.PI*2/10);
+      const dist = W()*(0.09 + Math.sin(spriteTime*0.03+p)*0.03);
+      const px = fX + Math.cos(angle) * dist;
+      const py = fY + Math.sin(angle) * dist * 0.5 - H()*0.04;
+      const hue = (spriteTime*3 + p*36) % 360;
+      ctx.fillStyle = `hsla(${hue},100%,80%,${0.5+Math.sin(angle)*0.3})`;
+      ctx.beginPath();
+      ctx.arc(px, py, 2.5, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  requestAnimationFrame(drawSprites);
+}
+drawSprites();
+
+// ─────────────────────────────────────────
+//   DIALOGUE ENGINE
+// ─────────────────────────────────────────
+const dlgText = document.getElementById('dialogue-text');
+const dlgSpeaker = document.getElementById('speaker-name');
+const dlgChoices = document.getElementById('choices');
+let typingTimer = null;
+let typingDone = false;
+let currentText = '';
+let charIndex = 0;
+
+function clearCursor() {
+  const c = document.getElementById('cursor');
+  if (c) c.remove();
+}
+
+function typeText(text, speaker='', onDone=null) {
+  clearTimeout(typingTimer);
+  dlgSpeaker.textContent = speaker;
+  dlgText.innerHTML = '';
+  currentText = text;
+  charIndex = 0;
+  typingDone = false;
+  dlgChoices.innerHTML = '';
+
+  function tick() {
+    if (charIndex <= currentText.length) {
+      dlgText.innerHTML = currentText.slice(0, charIndex) + (charIndex < currentText.length ? '<span id="cursor"></span>' : '');
+      charIndex++;
+      typingTimer = setTimeout(tick, 28);
+    } else {
+      typingDone = true;
+      if (onDone) onDone();
+    }
+  }
+  tick();
+}
+
+function showChoices(choices) {
+  dlgChoices.innerHTML = '';
+  for (const c of choices) {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn fade-in';
+    btn.textContent = c.text;
+    btn.onclick = c.action;
+    dlgChoices.appendChild(btn);
+  }
+}
+
+// ─────────────────────────────────────────
+//   STORY NODES
+// ─────────────────────────────────────────
+const story = {
+  intro: () => {
+    scene = 'idle';
+    typeText(
+      'The arctic stretched endlessly — a world of hushed white, of wind and silence. Kael, a silver arctic fox, trotted through the snow with his oldest friend perched on his ear.',
+      'Narrator', () => setTimeout(story.intro2, 700)
+    );
+  },
+  intro2: () => {
+    typeText(
+      'Pip the robin ruffled his rust-coloured breast against the cold, his small eyes bright as embers. They had wandered together since the first thaw of Kael\'s first winter.',
+      'Narrator', () => setTimeout(story.robin_talk, 600)
+    );
+  },
+  robin_talk: () => {
+    typeText(
+      '"Kael — I saw a mountain hare three ridges back. We could circle around!" Pip chirped, hopping excitedly from ear to ear.',
+      'Pip 🐦', () => setTimeout(story.choice1, 400)
+    );
+  },
+  choice1: () => {
+    showChoices([
+      { text: 'Chase the hare', action: () => story.hare_path() },
+      { text: 'Keep wandering', action: () => story.wander_path() }
+    ]);
+  },
+
+  hare_path: () => {
+    dlgChoices.innerHTML = '';
+    typeText(
+      '"A hare? Lead the way, little flame." Kael laughed, bounding after Pip\'s darting orange streak. They chased over ridges and hollows — but the hare was long gone.',
+      'Narrator', () => setTimeout(story.wander_path, 500)
+    );
+  },
+
+  wander_path: () => {
+    typeText(
+      'Breathless and grinning, the two companions crested a final ridge — and stopped. Below them, nestled in a frozen hollow, something pulsed with a cold, violet light.',
+      'Narrator', () => setTimeout(story.orb_appears, 600)
+    );
+  },
+
+  orb_appears: () => {
+    orb.visible = true;
+    typeText(
+      'It was neither fire nor ice. It spun slowly in mid-air, trailing wisps of light like the aurora itself had been folded into a knot. It hummed at a frequency Kael felt in his teeth.',
+      'Narrator', () => setTimeout(story.pip_scared, 800)
+    );
+  },
+
+  pip_scared: () => {
+    typeText(
+      '"K-Kael..." Pip\'s voice dropped to a whisper. His feathers stood on end. "I don\'t like this. I don\'t like this at all. Something about it feels... hungry."',
+      'Pip 🐦', () => setTimeout(story.choice2, 500)
+    );
+  },
+
+  choice2: () => {
+    showChoices([
+      { text: '"Stay with me, Pip."', action: () => story.stay_together() },
+      { text: '"We should approach."', action: () => story.approach_choice() }
+    ]);
+  },
+
+  stay_together: () => {
+    dlgChoices.innerHTML = '';
+    typeText(
+      'Kael turned to reassure his friend — but Pip had already taken to the sky, a tiny orange comet vanishing into the white distance with a cry of "NOPE!"',
+      'Narrator', () => setTimeout(story.pip_flees, 400)
+    );
+  },
+
+  approach_choice: () => {
+    dlgChoices.innerHTML = '';
+    typeText(
+      '"Come on, Pip — curiosity never killed a fox." Kael grinned. But behind him, he heard only the frantic beat of wings.',
+      'Narrator', () => setTimeout(story.pip_flees, 400)
+    );
+  },
+
+  pip_flees: () => {
+    // Animate robin fleeing
+    scene = 'robin_flee';
+    spriteTime = 0;
+    typeText(
+      'Pip was gone. His tiny silhouette shrank to nothing against the grey sky, leaving Kael alone in the hollow with the pulsing, spinning light.',
+      'Narrator', () => {
+        robinVisible = false;
+        scene = 'idle';
+        setTimeout(story.kael_alone, 600);
+      }
+    );
+  },
+
+  kael_alone: () => {
+    typeText(
+      'Alone now. Kael padded slowly down the slope, one careful paw after another. The orb seemed to turn toward him — as though it could see.',
+      'Narrator', () => setTimeout(story.choice3, 500)
+    );
+  },
+
+  choice3: () => {
+    showChoices([
+      { text: 'Sniff at it cautiously', action: () => story.sniff() },
+      { text: 'Reach out a paw', action: () => story.reach() }
+    ]);
+  },
+
+  sniff: () => {
+    dlgChoices.innerHTML = '';
+    typeText(
+      'It smelled of nothing — no, not nothing. It smelled of everywhere at once: salt-sea and pine-resin and deep volcanic stone and the clean, infinite cold of space itself.',
+      'Narrator', () => setTimeout(story.approach_final, 600)
+    );
+  },
+
+  reach: () => {
+    dlgChoices.innerHTML = '';
+    typeText(
+      'His paw trembled — not from cold, but from something older. An instinct that said: this is a threshold. Beyond it, nothing will be the same.',
+      'Narrator', () => setTimeout(story.approach_final, 600)
+    );
+  },
+
+  approach_final: () => {
+    scene = 'fox_approach';
+    spriteTime = 0;
+    typeText(
+      'Kael stepped closer. And closer. The violet light spilled across his silver fur, catching in his amber eyes. He could hear it now — a sound like every star singing at once.',
+      'Narrator', () => setTimeout(story.orb_lunges, 1000)
+    );
+  },
+
+  orb_lunges: () => {
+    scene = 'idle';
+    // Flash
+    const flash = document.getElementById('flash-overlay');
+    flash.style.background = 'radial-gradient(ellipse, rgba(200,100,255,0.9) 0%, rgba(60,100,220,0.7) 50%, transparent 100%)';
+    flash.style.animation = 'none';
+    flash.style.opacity = '1';
+    setTimeout(()=>{
+      flash.style.transition = 'opacity 1.5s ease';
+      flash.style.opacity = '0';
+    }, 300);
+
+    foxAsleep = true;
+    orb.visible = false;
+
+    typeText(
+      'The orb LURCHED. It moved faster than thought — it hit Kael square in the chest. A soundless explosion of light swallowed the hollow. Then: silence. Snow. And Kael, collapsed, still.',
+      'Narrator', () => setTimeout(story.unconscious, 1000)
+    );
+  },
+
+  unconscious: () => {
+    typeText(
+      'Time passed. The aurora bloomed overhead, indifferent. Snowflakes settled in Kael\'s fur like tiny stars finally finding a home.',
+      'Narrator', () => setTimeout(story.wakeup, 2000)
+    );
+  },
+
+  wakeup: () => {
+    foxAsleep = false;
+    foxGlow = true;
+    cosmicMode = true;
+    typeText(
+      'Kael\'s amber eyes opened. They were different now. Where there had been warm gold, two galaxies swirled — deep, full of light, impossibly old.',
+      'Narrator', () => setTimeout(story.awakening, 800)
+    );
+  },
+
+  awakening: () => {
+    typeText(
+      'He lifted a paw. Light trailed from it — not the violet of the orb, but every colour at once: the whole spectrum of the cosmos, dancing at his command.',
+      'Narrator', () => setTimeout(story.final_moment, 800)
+    );
+  },
+
+  final_moment: () => {
+    typeText(
+      '"...Oh," said Kael quietly. He looked up at the sky — at the stars that had watched him his whole life. And for the first time, they looked back.',
+      'Kael 🦊', () => setTimeout(story.epilogue, 1000)
+    );
+  },
+
+  epilogue: () => {
+    typeText(
+      'High above, a tiny orange speck circled nervously. Then, slowly, curiosity overcoming fear, Pip began to descend.',
+      'Narrator', () => {
+        robinVisible = true;
+        robinX = 0.55; robinY = 0.3;
+        scene = 'idle';
+        setTimeout(story.pip_return, 1000);
+      }
+    );
+  },
+
+  pip_return: () => {
+    typeText(
+      '"Kael?" Pip landed on the glowing fox\'s head, feathers still slightly singed with awe. "You\'re... you\'re made of stars." A pause. "This is going to be very hard to explain to the other birds."',
+      'Pip 🐦', () => setTimeout(story.show_ending, 1500)
+    );
+  },
+
+  show_ending: () => {
+    document.getElementById('cosmos-screen').style.display = 'flex';
+    document.getElementById('cosmos-screen').classList.add('fade-in');
+  }
+};
+
+// ─────────────────────────────────────────
+//   START
+// ─────────────────────────────────────────
+function startGame() {
+  const title = document.getElementById('title-screen');
+  title.style.transition = 'opacity 0.8s';
+  title.style.opacity = '0';
+  setTimeout(() => {
+    title.style.display = 'none';
+    story.intro();
+  }, 800);
+}
+
+// Click to skip typing
+document.getElementById('dialogue-box').addEventListener('click', () => {
+  if (!typingDone) {
+    clearTimeout(typingTimer);
+    dlgText.innerHTML = currentText;
+    typingDone = true;
+  }
+});
+</script>
+</body>
+</html>

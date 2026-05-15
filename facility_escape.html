@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRYO-FACILITY 7 — Escape</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #03050d;
+    --panel: #070d1a;
+    --border: #0a2a4a;
+    --blue: #00c8ff;
+    --cyan: #00ffe7;
+    --red: #ff2255;
+    --orange: #ff7700;
+    --green: #00ff88;
+    --frozen: #7ad4ff;
+    --beast: #ff2255;
+    --text: #a0c8e0;
+    --dim: #2a4a6a;
+    --glow-blue: 0 0 8px #00c8ff88, 0 0 20px #00c8ff44;
+    --glow-red: 0 0 8px #ff225588, 0 0 20px #ff225544;
+    --glow-green: 0 0 8px #00ff8888, 0 0 20px #00ff8844;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  canvas {
+    display: block;
+    position: absolute;
+    top: 0; left: 0;
+    z-index: 0;
+  }
+
+  #game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(3,5,13,0.92);
+  }
+  .screen.active { display: flex; }
+
+  /* ── TITLE SCREEN ── */
+  #title-screen {
+    gap: 24px;
+    text-align: center;
+  }
+  .title-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--red);
+    text-transform: uppercase;
+    animation: blink 1.4s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .title-main {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(28px, 5vw, 64px);
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 30px var(--blue), 0 0 60px var(--blue);
+    letter-spacing: 6px;
+    line-height: 1.1;
+  }
+  .title-sub {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(12px, 2vw, 18px);
+    color: var(--frozen);
+    letter-spacing: 10px;
+    font-weight: 400;
+  }
+  .title-story {
+    max-width: 520px;
+    line-height: 1.7;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 300;
+    padding: 0 20px;
+    border-left: 2px solid var(--blue);
+    text-align: left;
+  }
+  .title-story b { color: var(--cyan); }
+  .title-story .threat { color: var(--red); font-weight: 600; }
+
+  /* Survivor select */
+  .survivor-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    max-width: 600px;
+    width: 90%;
+  }
+  .survivor-card {
+    border: 1px solid var(--dim);
+    background: var(--panel);
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    border-radius: 2px;
+  }
+  .survivor-card:hover, .survivor-card.selected {
+    border-color: var(--cyan);
+    background: #0a1e30;
+    box-shadow: var(--glow-blue);
+  }
+  .survivor-card .s-icon { font-size: 28px; margin-bottom: 6px; }
+  .survivor-card .s-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--cyan);
+  }
+  .survivor-card .s-role {
+    font-size: 11px;
+    color: var(--dim);
+    margin-top: 2px;
+  }
+  .survivor-card.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 4px; right: 6px;
+    color: var(--green);
+    font-size: 12px;
+  }
+
+  .btn-primary {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    padding: 14px 40px;
+    background: transparent;
+    border: 1px solid var(--blue);
+    color: var(--blue);
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+  .btn-primary:hover {
+    background: var(--blue);
+    color: #000;
+    box-shadow: var(--glow-blue);
+  }
+  .btn-primary:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  h3.section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  /* ── HUD ── */
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 5;
+    pointer-events: none;
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .hud-panel {
+    background: rgba(7,13,26,0.85);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    backdrop-filter: blur(4px);
+  }
+  .hud-title {
+    color: var(--dim);
+    letter-spacing: 2px;
+    font-size: 9px;
+    margin-bottom: 4px;
+  }
+  .hud-value { color: var(--cyan); font-size: 13px; }
+  .hud-value.danger { color: var(--red); animation: blink 0.8s infinite; }
+
+  .computer-dots {
+    display: flex;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .comp-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 1px solid var(--dim);
+    background: transparent;
+    transition: all 0.3s;
+  }
+  .comp-dot.hacked {
+    background: var(--green);
+    border-color: var(--green);
+    box-shadow: var(--glow-green);
+  }
+
+  .survivor-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .surv-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    transition: all 0.3s;
+  }
+  .surv-status .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .surv-status.frozen .dot { background: var(--frozen); box-shadow: 0 0 6px var(--frozen); }
+  .surv-status.frozen { color: var(--frozen); }
+  .surv-status.escaped .dot { background: var(--orange); }
+  .surv-status.escaped { color: var(--orange); }
+
+  /* ── GAME MAP ── */
+  #game-map {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+  #map-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ── ACTION PANEL ── */
+  #action-panel {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    z-index: 5;
+    background: rgba(7,13,26,0.9);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    backdrop-filter: blur(4px);
+    min-height: 60px;
+  }
+  #action-text {
+    flex: 1;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    line-height: 1.5;
+  }
+  .action-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 10px 20px;
+    background: transparent;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .action-btn.blue { border: 1px solid var(--blue); color: var(--blue); }
+  .action-btn.blue:hover { background: var(--blue); color: #000; box-shadow: var(--glow-blue); }
+  .action-btn.red { border: 1px solid var(--red); color: var(--red); }
+  .action-btn.red:hover { background: var(--red); color: #000; box-shadow: var(--glow-red); }
+  .action-btn.green { border: 1px solid var(--green); color: var(--green); }
+  .action-btn.green:hover { background: var(--green); color: #000; box-shadow: var(--glow-green); }
+
+  /* ── HACK MINIGAME ── */
+  #hack-screen {
+    gap: 20px;
+  }
+  .hack-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    letter-spacing: 4px;
+    color: var(--green);
+    text-shadow: var(--glow-green);
+  }
+  .hack-desc {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    text-align: center;
+  }
+  #sequence-display {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .seq-key {
+    width: 44px; height: 44px;
+    border: 1px solid var(--green);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    color: var(--green);
+    box-shadow: var(--glow-green);
+    animation: pulse-key 0.6s ease-out;
+  }
+  @keyframes pulse-key {
+    from { transform: scale(1.4); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .seq-key.done { border-color: var(--dim); color: var(--dim); box-shadow: none; }
+  .seq-key.wrong { border-color: var(--red); color: var(--red); box-shadow: var(--glow-red); }
+  #key-input-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+  .key-btn {
+    width: 50px; height: 50px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 2px;
+  }
+  .key-btn:hover { border-color: var(--cyan); color: var(--cyan); background: #0a1e30; }
+  .hack-timer-bar {
+    width: 300px;
+    height: 4px;
+    background: var(--dim);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .hack-timer-fill {
+    height: 100%;
+    background: var(--green);
+    transition: width 0.1s linear;
+  }
+  .hack-attempts {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--orange);
+  }
+
+  /* ── BEAST ALERT ── */
+  #beast-alert {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    border: 3px solid var(--red);
+    box-shadow: inset 0 0 60px rgba(255,34,85,0.3);
+    animation: alert-flash 0.5s infinite;
+  }
+  @keyframes alert-flash { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  #beast-alert.active { display: block; }
+
+  #beast-msg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(14px, 3vw, 28px);
+    color: var(--red);
+    text-shadow: var(--glow-red);
+    letter-spacing: 4px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 9;
+    display: none;
+  }
+
+  /* ── END SCREEN ── */
+  #end-screen { gap: 20px; text-align: center; }
+  .end-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(22px, 4vw, 48px);
+    font-weight: 900;
+    letter-spacing: 4px;
+  }
+  .end-title.good { color: var(--green); text-shadow: var(--glow-green); }
+  .end-title.bad { color: var(--red); text-shadow: var(--glow-red); }
+  .end-story {
+    max-width: 500px;
+    padding: 0 20px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text);
+    font-weight: 300;
+    border-left: 2px solid var(--dim);
+    text-align: left;
+  }
+  .end-stats {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .stat-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 12px 18px;
+    text-align: center;
+    min-width: 100px;
+  }
+  .stat-box .sv { font-family: 'Orbitron', sans-serif; font-size: 22px; color: var(--cyan); }
+  .stat-box .sl { font-size: 10px; letter-spacing: 2px; color: var(--dim); margin-top: 2px; }
+
+  /* ── SCAN LINE EFFECT ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0,0,0,0.03) 0px,
+      rgba(0,0,0,0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ── TOOLTIP ── */
+  #tooltip {
+    position: absolute;
+    background: rgba(7,13,26,0.95);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--cyan);
+    z-index: 20;
+    pointer-events: none;
+    display: none;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  #noise {
+    position: fixed;
+    inset: 0;
+    z-index: 998;
+    pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  }
+
+  .flicker {
+    animation: flicker 8s infinite;
+  }
+  @keyframes flicker {
+    0%,94%,96%,100%{opacity:1} 95%{opacity:0.6}
+  }
+</style>
+</head>
+<body>
+<div id="noise"></div>
+<canvas id="bg-canvas"></canvas>
+
+<div id="beast-alert"></div>
+<div id="beast-msg">⚠ BEAST DETECTED — RUN ⚠</div>
+<div id="tooltip"></div>
+
+<div id="game-container">
+
+  <!-- TITLE SCREEN -->
+  <div id="title-screen" class="screen active">
+    <div class="title-badge">⚠ CLASSIFIED — SECTOR 7 ⚠</div>
+    <div class="title-main flicker">CRYO<br>FACILITY 7</div>
+    <div class="title-sub">NO SIGNAL · NO ESCAPE · NO MERCY</div>
+    <div class="title-story">
+      The facility went dark 47 minutes ago.<br><br>
+      You and three colleagues were locked in during a routine inspection when <b>SOMETHING</b> activated the cryo-containment protocol — something wearing the face of your friend <span class="threat">MARCUS</span>.<br><br>
+      He knows every corridor. Every shadow. He <span class="threat">used to be human</span>.<br><br>
+      Five security terminals must be hacked to unlock the blast doors. Hack them all — or spend eternity <b>frozen in orbit somewhere beyond Pluto</b>.
+    </div>
+
+    <h3 class="section-title">Choose your survivor</h3>
+    <div class="survivor-grid" id="survivor-grid">
+      <div class="survivor-card" data-id="0">
+        <div class="s-icon">🔧</div>
+        <div class="s-name">REVA</div>
+        <div class="s-role">Engineer<br><span style="color:var(--green);font-size:10px">Hack +30%</span></div>
+      </div>
+      <div class="survivor-card" data-id="1">
+        <div class="s-icon">💊</div>
+        <div class="s-name">TOMAS</div>
+        <div class="s-role">Medic<br><span style="color:var(--blue);font-size:10px">2nd Chance</span></div>
+      </div>
+      <div class="survivor-card" data-id="2">
+        <div class="s-icon">🎯</div>
+        <div class="s-name">ZARA</div>
+        <div class="s-role">Scout<br><span style="color:var(--orange);font-size:10px">Beast Radar</span></div>
+      </div>
+      <div class="survivor-card" data-id="3">
+        <div class="s-icon">🔬</div>
+        <div class="s-name">KAI</div>
+        <div class="s-role">Scientist<br><span style="color:var(--cyan);font-size:10px">Extra Tries</span></div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="start-btn" disabled>INITIATE BREACH</button>
+  </div>
+
+  <!-- GAME MAP -->
+  <div id="game-map">
+    <canvas id="map-canvas"></canvas>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-panel">
+      <div class="hud-title">TERMINALS</div>
+      <div class="computer-dots" id="comp-dots"></div>
+    </div>
+    <div class="hud-panel" style="text-align:center;">
+      <div class="hud-title">CRYO-FACILITY 7</div>
+      <div id="hud-phase" style="font-family:'Share Tech Mono';font-size:10px;color:var(--dim);letter-spacing:2px;">SECTOR UNKNOWN</div>
+    </div>
+    <div class="hud-panel">
+      <div class="hud-title">SURVIVORS</div>
+      <div class="survivor-list" id="surv-list"></div>
+    </div>
+  </div>
+
+  <!-- ACTION PANEL -->
+  <div id="action-panel" style="display:none;">
+    <div id="action-text">Awaiting input...</div>
+    <div id="action-btns"></div>
+  </div>
+
+  <!-- HACK MINIGAME SCREEN -->
+  <div id="hack-screen" class="screen">
+    <div class="hack-title">▶ TERMINAL BREACH</div>
+    <div class="hack-desc" id="hack-desc">Repeat the sequence before time runs out</div>
+    <div id="sequence-display"></div>
+    <div class="hack-timer-bar"><div class="hack-timer-fill" id="hack-fill"></div></div>
+    <div id="key-input-row"></div>
+    <div class="hack-attempts" id="hack-attempts"></div>
+    <button class="action-btn red" id="hack-abort">ABORT</button>
+  </div>
+
+  <!-- END SCREEN -->
+  <div id="end-screen" class="screen">
+    <div class="end-title" id="end-title">OUTCOME</div>
+    <div class="end-story" id="end-story"></div>
+    <div class="end-stats" id="end-stats"></div>
+    <button class="btn-primary" onclick="location.reload()">RESTART PROTOCOL</button>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// BG CANVAS — particle field
+// ═══════════════════════════════════════════════
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+function resizeBg() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+resizeBg();
+window.addEventListener('resize', () => { resizeBg(); resizeMap(); });
+
+const particles = Array.from({length:80}, () => ({
+  x: Math.random()*bgCanvas.width,
+  y: Math.random()*bgCanvas.height,
+  r: Math.random()*1.5+0.3,
+  sp: Math.random()*0.3+0.05,
+  op: Math.random()*0.5+0.1,
+  color: Math.random()<0.2 ? '#ff225544' : '#00c8ff22'
+}));
+
+function animBg() {
+  bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+  particles.forEach(p => {
+    p.y -= p.sp;
+    if(p.y < 0) { p.y = bgCanvas.height; p.x = Math.random()*bgCanvas.width; }
+    bgCtx.beginPath();
+    bgCtx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    bgCtx.fillStyle = p.color;
+    bgCtx.fill();
+  });
+  requestAnimationFrame(animBg);
+}
+animBg();
+
+// ═══════════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════════
+const SURVIVORS = [
+  { id:0, name:'REVA',  icon:'🔧', role:'Engineer', hackBonus:0.30, secondChance:false, extraTries:0, beastRadar:false },
+  { id:1, name:'TOMAS', icon:'💊', role:'Medic',    hackBonus:0,    secondChance:true,  extraTries:0, beastRadar:false },
+  { id:2, name:'ZARA',  icon:'🎯', role:'Scout',    hackBonus:0,    secondChance:false, extraTries:0, beastRadar:true  },
+  { id:3, name:'KAI',   icon:'🔬', role:'Scientist',hackBonus:0,    secondChance:false, extraTries:2, beastRadar:false },
+];
+
+const AI_NAMES = ['NOVA','FELIX','DRAY','CASS'];
+
+let G = {}; // game state
+
+function initGame(chosenId) {
+  const player = SURVIVORS[chosenId];
+  const aiPool = SURVIVORS.filter(s => s.id !== chosenId);
+  // pick 3 AI survivors
+  const aiSurvivors = aiPool.slice(0,3).map((s,i) => ({
+    ...s,
+    name: AI_NAMES[i],
+    isAI: true,
+    status: 'alive' // alive | frozen | escaped
+  }));
+
+  G = {
+    player: { ...player, status: 'alive', usedSecondChance: false },
+    aiSurvivors,
+    allSurvivors: () => [G.player, ...G.aiSurvivors],
+    computers: [
+      { id:0, x:0.15, y:0.25, hacked:false, label:'TERMINAL A', sector:'STORAGE' },
+      { id:1, x:0.78, y:0.18, hacked:false, label:'TERMINAL B', sector:'LAB WING' },
+      { id:2, x:0.85, y:0.7,  hacked:false, label:'TERMINAL C', sector:'CRYO BAY' },
+      { id:3, x:0.5,  y:0.85, hacked:false, label:'TERMINAL D', sector:'CONTROL' },
+      { id:4, x:0.12, y:0.72, hacked:false, label:'TERMINAL E', sector:'REACTOR' },
+    ],
+    exits: [
+      { x:0.5, y:0.08, active:false, label:'EXIT NORTH' },
+      { x:0.92, y:0.5, active:false, label:'EXIT EAST'  },
+    ],
+    beast: {
+      x: 0.5, y: 0.5,
+      speed: 0.0015,
+      alertLevel: 0,
+      lastCapture: 0,
+    },
+    playerPos: { x:0.5, y:0.45 },
+    currentTarget: null,
+    phase: 'EXPLORE',
+    computersHacked: 0,
+    startTime: Date.now(),
+    frozenCount: 0,
+    escapedCount: 0,
+    beastNearby: false,
+    nearestComputer: null,
+    nearExit: false,
+    hackInProgress: false,
+    aiTimer: 0,
+    beastTimer: 0,
+    over: false,
+  };
+
+  buildHUD();
+  buildMap();
+  showGameUI();
+  tick();
+}
+
+// ═══════════════════════════════════════════════
+// MAP CANVAS
+// ═══════════════════════════════════════════════
+const mapCanvas = document.getElementById('map-canvas');
+const mapCtx = mapCanvas.getContext('2d');
+
+function resizeMap() {
+  mapCanvas.width = mapCanvas.offsetWidth;
+  mapCanvas.height = mapCanvas.offsetHeight;
+}
+
+function buildMap() {
+  setTimeout(() => {
+    resizeMap();
+    drawMap();
+  }, 100);
+}
+
+function mx(rx) { return rx * mapCanvas.width; }
+function my(ry) { return ry * mapCanvas.height; }
+
+function drawMap() {
+  if(!mapCanvas.width) return;
+  const ctx = mapCtx;
+  const W = mapCanvas.width, H = mapCanvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  ctx.fillStyle = '#050a14';
+  ctx.fillRect(0,0,W,H);
+
+  // Grid lines
+  ctx.strokeStyle = '#0a1a2a';
+  ctx.lineWidth = 1;
+  for(let x=0; x<W; x+=40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for(let y=0; y<H; y+=40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // Facility walls (rooms)
+  const rooms = [
+    {x:0.05,y:0.05,w:0.4,h:0.35, label:'STORAGE'},
+    {x:0.55,y:0.05,w:0.4,h:0.35, label:'LAB WING'},
+    {x:0.6,y:0.5,w:0.35,h:0.4, label:'CRYO BAY'},
+    {x:0.25,y:0.6,w:0.35,h:0.35, label:'CONTROL'},
+    {x:0.05,y:0.5,w:0.25,h:0.4, label:'REACTOR'},
+    {x:0.3,y:0.25,w:0.4,h:0.35, label:'CORRIDOR'},
+  ];
+  rooms.forEach(r => {
+    ctx.strokeStyle = '#0a2a4a';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(mx(r.x), my(r.y), mx(r.w), my(r.h));
+    ctx.font = '9px "Share Tech Mono"';
+    ctx.fillStyle = '#1a3a5a';
+    ctx.textAlign = 'center';
+    ctx.fillText(r.label, mx(r.x+r.w/2), my(r.y)+14);
+  });
+
+  // Exits
+  if(G.computers) {
+    const exitsActive = G.computersHacked >= 5;
+    G.exits.forEach(exit => {
+      const ex = mx(exit.x), ey = my(exit.y);
+      ctx.strokeStyle = exitsActive ? '#00ff88' : '#1a3a2a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ex-18, ey-10, 36, 20);
+      if(exitsActive) {
+        ctx.shadowColor = '#00ff88';
+        ctx.shadowBlur = 12;
+      }
+      ctx.fillStyle = exitsActive ? '#00ff88' : '#0a2a1a';
+      ctx.fillRect(ex-17, ey-9, 34, 18);
+      ctx.fillStyle = exitsActive ? '#000' : '#1a4a2a';
+      ctx.font = '8px "Orbitron"';
+      ctx.textAlign = 'center';
+      ctx.fillText('EXIT', ex, ey+3);
+      ctx.shadowBlur = 0;
+    });
+
+    // Computers
+    G.computers.forEach(comp => {
+      const cx = mx(comp.x), cy = my(comp.y);
+      const color = comp.hacked ? '#00ff88' : '#00c8ff';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx-14, cy-10, 28, 20);
+      ctx.fillStyle = comp.hacked ? '#001a0f' : '#001020';
+      ctx.fillRect(cx-13, cy-9, 26, 18);
+      if(!comp.hacked) {
+        ctx.shadowColor = '#00c8ff';
+        ctx.shadowBlur = 8;
+      } else {
+        ctx.shadowColor = '#00ff88';
+        ctx.shadowBlur = 8;
+      }
+      ctx.fillStyle = color;
+      ctx.font = '8px "Orbitron"';
+      ctx.textAlign = 'center';
+      ctx.fillText(comp.hacked ? '✓' : comp.id+1, cx, cy+4);
+      ctx.shadowBlur = 0;
+
+      // Label
+      ctx.fillStyle = comp.hacked ? '#00ff8888' : '#00c8ff66';
+      ctx.font = '7px "Share Tech Mono"';
+      ctx.fillText(comp.label, cx, cy-14);
+    });
+
+    // Cryo tubes (AI survivors)
+    G.aiSurvivors.forEach((s, i) => {
+      const tx = mx(0.2 + i*0.25), ty = my(0.5);
+      if(s.status === 'frozen') {
+        ctx.strokeStyle = '#7ad4ff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(tx-8, ty-16, 16, 32);
+        ctx.fillStyle = 'rgba(122,212,255,0.15)';
+        ctx.fillRect(tx-7, ty-15, 14, 30);
+        ctx.fillStyle = '#7ad4ff';
+        ctx.font = '12px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.icon, tx, ty+5);
+      }
+    });
+
+    // Beast
+    const bx = mx(G.beast.x), by = my(G.beast.y);
+    const bpulse = Math.sin(Date.now()*0.005)*3;
+    ctx.beginPath();
+    ctx.arc(bx, by, 12+bpulse, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,34,85,0.15)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(bx, by, 9, 0, Math.PI*2);
+    ctx.strokeStyle = '#ff2255';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = '#ff2255';
+    ctx.shadowBlur = 14;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ff2255';
+    ctx.font = '11px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('👁', bx, by+4);
+    ctx.fillStyle = '#ff225566';
+    ctx.font = '8px "Share Tech Mono"';
+    ctx.fillText('MARCUS', bx, by-14);
+
+    // Player
+    const px = mx(G.playerPos.x), py = my(G.playerPos.y);
+    ctx.beginPath();
+    ctx.arc(px, py, 10, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(0,200,255,0.2)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px, py, 7, 0, Math.PI*2);
+    ctx.fillStyle = '#00c8ff';
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.font = '9px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(G.player.icon, px, py+3);
+
+    // Zara radar
+    if(G.player.beastRadar) {
+      const dist = Math.hypot(G.beast.x - G.playerPos.x, G.beast.y - G.playerPos.y);
+      if(dist < 0.35) {
+        ctx.beginPath();
+        ctx.arc(px, py, dist * mapCanvas.width * 0.5, 0, Math.PI*2);
+        ctx.strokeStyle = 'rgba(255,119,0,0.15)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    // Highlight nearest computer
+    if(G.nearestComputer && !G.nearestComputer.hacked) {
+      const nc = G.nearestComputer;
+      const ncx = mx(nc.x), ncy = my(nc.y);
+      ctx.beginPath();
+      ctx.arc(ncx, ncy, 20 + Math.sin(Date.now()*0.004)*4, 0, Math.PI*2);
+      ctx.strokeStyle = 'rgba(0,200,255,0.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  // Player label
+  if(G.player) {
+    const px = mx(G.playerPos.x), py = my(G.playerPos.y);
+    ctx.fillStyle = '#00c8ff88';
+    ctx.font = '7px "Share Tech Mono"';
+    ctx.textAlign = 'center';
+    ctx.fillText('YOU', px, py-14);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// HUD
+// ═══════════════════════════════════════════════
+function buildHUD() {
+  const dots = document.getElementById('comp-dots');
+  dots.innerHTML = '';
+  for(let i=0; i<5; i++) {
+    const d = document.createElement('div');
+    d.className = 'comp-dot';
+    d.id = 'dot-'+i;
+    dots.appendChild(d);
+  }
+  updateHUD();
+}
+
+function updateHUD() {
+  G.computers.forEach((c,i) => {
+    const d = document.getElementById('dot-'+i);
+    if(d) d.classList.toggle('hacked', c.hacked);
+  });
+  const list = document.getElementById('surv-list');
+  if(!list) return;
+  list.innerHTML = '';
+  G.allSurvivors().forEach(s => {
+    const d = document.createElement('div');
+    d.className = 'surv-status ' + (s.status === 'frozen' ? 'frozen' : s.status === 'escaped' ? 'escaped' : '');
+    const label = s.status === 'frozen' ? '❄ FROZEN' : s.status === 'escaped' ? '✓ ESCAPED' : '● ACTIVE';
+    d.innerHTML = `<span class="dot"></span> ${s.name} ${s === G.player ? '(YOU)' : ''} — <span style="font-size:9px">${s.status === 'frozen' ? '❄ FROZEN' : s.status === 'escaped' ? '✓ OUT' : 'ACTIVE'}</span>`;
+    list.appendChild(d);
+  });
+  document.getElementById('hud-phase').textContent = `${G.computersHacked}/5 HACKED`;
+}
+
+// ═══════════════════════════════════════════════
+// GAME LOOP
+// ═══════════════════════════════════════════════
+let lastTick = 0;
+function tick(ts=0) {
+  if(G.over) return;
+  const dt = Math.min(ts - lastTick, 50);
+  lastTick = ts;
+
+  updateBeast(dt);
+  updateAI(dt);
+  checkProximity();
+  updateActionPanel();
+  drawMap();
+  updateHUD();
+
+  requestAnimationFrame(tick);
+}
+
+function updateBeast(dt) {
+  if(!G.playerPos) return;
+  // Beast moves toward player slowly
+  const dx = G.playerPos.x - G.beast.x;
+  const dy = G.playerPos.y - G.beast.y;
+  const dist = Math.hypot(dx, dy);
+  const speed = G.beast.speed * (1 + G.computersHacked * 0.12);
+
+  if(dist > 0.02) {
+    G.beast.x += (dx/dist) * speed;
+    G.beast.y += (dy/dist) * speed;
+  }
+
+  // Beast catches player
+  if(dist < 0.06 && Date.now() - G.beast.lastCapture > 4000) {
+    if(G.player.status === 'alive') {
+      if(G.player.secondChance && !G.player.usedSecondChance) {
+        G.player.usedSecondChance = true;
+        showAlert('TOMAS SAVED YOU — 2ND CHANCE USED', 2000);
+        // Push player away
+        G.playerPos.x = 0.5; G.playerPos.y = 0.45;
+      } else {
+        freezePlayer();
+      }
+      G.beast.lastCapture = Date.now();
+    }
+  }
+
+  // Beast nearby flag
+  G.beastNearby = dist < 0.2;
+  const alert = document.getElementById('beast-alert');
+  const msg = document.getElementById('beast-msg');
+  if(dist < 0.15 && G.player.status === 'alive') {
+    alert.classList.add('active');
+    msg.style.display = 'block';
+  } else {
+    alert.classList.remove('active');
+    msg.style.display = 'none';
+  }
+  
+  // Zara radar warning
+  if(G.player.beastRadar && dist < 0.25 && dist > 0.15) {
+    // softer warning
+    alert.style.borderColor = 'var(--orange)';
+  } else {
+    alert.style.borderColor = 'var(--red)';
+  }
+}
+
+function updateAI(dt) {
+  G.aiTimer += dt;
+  if(G.aiTimer < 3000) return;
+  G.aiTimer = 0;
+
+  // Each alive AI randomly hacks computers or gets frozen
+  G.aiSurvivors.forEach(ai => {
+    if(ai.status !== 'alive') return;
+    // Beast proximity check for AI
+    const dx = G.beast.x - 0.5;
+    const dy = G.beast.y - 0.5;
+    if(Math.hypot(dx, dy) < 0.1 && Math.random() < 0.15) {
+      freezeAI(ai);
+      return;
+    }
+    // AI tries to hack a computer
+    const unHacked = G.computers.filter(c => !c.hacked);
+    if(unHacked.length > 0 && Math.random() < 0.25) {
+      const target = unHacked[Math.floor(Math.random()*unHacked.length)];
+      target.hacked = true;
+      G.computersHacked++;
+      setActionText(`${ai.name} hacked ${target.label}!`, 'green');
+      if(G.computersHacked >= 5) activateExits();
+    }
+  });
+}
+
+function freezeAI(ai) {
+  ai.status = 'frozen';
+  G.frozenCount++;
+  setActionText(`${ai.name} has been FROZEN by Marcus!`, 'red');
+  checkGameOver();
+}
+
+function freezePlayer() {
+  G.player.status = 'frozen';
+  G.frozenCount++;
+  setActionText('YOU have been FROZEN by MARCUS! Game over...', 'red');
+  setTimeout(() => endGame(false), 2000);
+  G.over = true;
+}
+
+function activateExits() {
+  G.exits.forEach(e => e.active = true);
+  setActionText('ALL TERMINALS HACKED — EXITS ARE OPEN! REACH AN EXIT TO ESCAPE!', 'green');
+}
+
+function checkProximity() {
+  if(!G.playerPos) return;
+  // Find nearest computer
+  let nearest = null, nearDist = Infinity;
+  G.computers.forEach(c => {
+    const d = Math.hypot(c.x - G.playerPos.x, c.y - G.playerPos.y);
+    if(d < nearDist) { nearDist = d; nearest = c; }
+  });
+  G.nearestComputer = nearDist < 0.12 ? nearest : null;
+
+  // Check near exit
+  G.nearExit = G.computersHacked >= 5 && G.exits.some(e =>
+    Math.hypot(e.x - G.playerPos.x, e.y - G.playerPos.y) < 0.12
+  );
+}
+
+function checkGameOver() {
+  const alive = G.allSurvivors().filter(s => s.status === 'alive').length;
+  if(alive === 0) {
+    G.over = true;
+    endGame(false);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// ACTION PANEL
+// ═══════════════════════════════════════════════
+function showGameUI() {
+  document.getElementById('action-panel').style.display = 'flex';
+  setActionText('Use the buttons to navigate and hack terminals. Avoid MARCUS!', 'blue');
+}
+
+function setActionText(txt, color='blue') {
+  const el = document.getElementById('action-text');
+  if(el) {
+    el.textContent = txt;
+    el.style.color = color === 'red' ? 'var(--red)' : color === 'green' ? 'var(--green)' : 'var(--cyan)';
+  }
+}
+
+function updateActionPanel() {
+  if(G.hackInProgress || G.over) return;
+  const btns = document.getElementById('action-btns');
+  btns.innerHTML = '';
+
+  if(G.player.status !== 'alive') return;
+
+  if(G.nearExit) {
+    addBtn(btns, 'ESCAPE NOW', 'green', () => doEscape());
+    setActionText('EXIT DETECTED — BLAST DOOR IS OPEN!', 'green');
+    return;
+  }
+
+  if(G.nearestComputer && !G.nearestComputer.hacked) {
+    addBtn(btns, 'HACK TERMINAL', 'blue', () => startHack(G.nearestComputer));
+    if(!G.beastNearby) {
+      setActionText(`Near ${G.nearestComputer.label} — hack it? Marcus is ${G.beastNearby ? 'CLOSE' : 'far'}`, G.beastNearby ? 'red' : 'blue');
+    } else {
+      setActionText(`⚠ MARCUS NEARBY — Hack now or run?`, 'red');
+    }
+  } else {
+    if(!G.beastNearby) {
+      setActionText(`Move toward a terminal. ${5 - G.computersHacked} terminals remain.`, 'blue');
+    } else {
+      setActionText('⚠ MARCUS IS CLOSE — MOVE AWAY!', 'red');
+    }
+  }
+
+  // Move buttons
+  const dirs = [{l:'▲ NORTH', dx:0, dy:-0.12},{l:'▼ SOUTH', dx:0, dy:0.12},{l:'◄ WEST', dx:-0.12, dy:0},{l:'► EAST', dx:0.12, dy:0}];
+  dirs.forEach(d => {
+    addBtn(btns, d.l, 'blue', () => movePlayer(d.dx, d.dy));
+  });
+}
+
+function addBtn(container, label, color, fn) {
+  const b = document.createElement('button');
+  b.className = `action-btn ${color}`;
+  b.textContent = label;
+  b.onclick = fn;
+  container.appendChild(b);
+}
+
+function movePlayer(dx, dy) {
+  G.playerPos.x = Math.max(0.05, Math.min(0.95, G.playerPos.x + dx));
+  G.playerPos.y = Math.max(0.05, Math.min(0.95, G.playerPos.y + dy));
+}
+
+function doEscape() {
+  G.player.status = 'escaped';
+  G.escapedCount++;
+  // Try to free any frozen survivors
+  G.aiSurvivors.forEach(s => {
+    if(s.status === 'alive') { s.status = 'escaped'; G.escapedCount++; }
+  });
+  G.over = true;
+
+  const someFrozen = G.aiSurvivors.some(s => s.status === 'frozen');
+  endGame(true, someFrozen);
+}
+
+// ═══════════════════════════════════════════════
+// HACK MINIGAME
+// ═══════════════════════════════════════════════
+let hackState = {};
+
+function startHack(computer) {
+  if(G.hackInProgress) return;
+  G.hackInProgress = true;
+  document.getElementById('hack-screen').classList.add('active');
+
+  const seqLen = 4 + G.computersHacked;
+  const keys = ['▲','▼','◄','►','◆','✦'];
+  const sequence = Array.from({length:seqLen}, () => keys[Math.floor(Math.random()*keys.length)]);
+  const maxTries = 2 + (G.player.role === 'Scientist' ? G.player.extraTries : 0);
+  const timeLimit = Math.max(5000, 10000 - G.computersHacked*1000) * (1 + G.player.hackBonus);
+
+  hackState = {
+    computer,
+    sequence,
+    keys,
+    current: 0,
+    tries: 0,
+    maxTries,
+    timeLimit,
+    startTime: Date.now(),
+    timer: null,
+    done: false,
+  };
+
+  document.getElementById('hack-desc').textContent =
+    `Repeat the ${seqLen}-key sequence | Attempts: ${maxTries} | ${G.player.role === 'Engineer' ? '+30% time bonus' : ''}`;
+
+  renderHackSequence();
+  renderHackKeys(keys);
+  updateHackTimer();
+  hackState.timer = setInterval(updateHackTimer, 100);
+}
+
+function renderHackSequence() {
+  const el = document.getElementById('sequence-display');
+  el.innerHTML = '';
+  hackState.sequence.forEach((k, i) => {
+    const d = document.createElement('div');
+    d.className = 'seq-key' + (i < hackState.current ? ' done' : '');
+    d.textContent = i < hackState.current ? '✓' : k;
+    el.appendChild(d);
+  });
+}
+
+function renderHackKeys(keys) {
+  const el = document.getElementById('key-input-row');
+  el.innerHTML = '';
+  keys.forEach(k => {
+    const b = document.createElement('button');
+    b.className = 'key-btn';
+    b.textContent = k;
+    b.onclick = () => pressHackKey(k);
+    el.appendChild(b);
+  });
+}
+
+function pressHackKey(k) {
+  if(hackState.done) return;
+  const expected = hackState.sequence[hackState.current];
+  if(k === expected) {
+    hackState.current++;
+    renderHackSequence();
+    if(hackState.current >= hackState.sequence.length) {
+      hackSuccess();
+    }
+  } else {
+    hackState.tries++;
+    flashWrong(hackState.current);
+    hackState.current = 0;
+    document.getElementById('hack-attempts').textContent =
+      `Wrong! Attempt ${hackState.tries}/${hackState.maxTries}`;
+    renderHackSequence();
+    if(hackState.tries >= hackState.maxTries) {
+      hackFail('Too many wrong attempts!');
+    }
+  }
+}
+
+function flashWrong(idx) {
+  const keys = document.querySelectorAll('#sequence-display .seq-key');
+  if(keys[idx]) { keys[idx].classList.add('wrong'); setTimeout(()=>keys[idx].classList.remove('wrong'),400); }
+}
+
+function updateHackTimer() {
+  if(hackState.done) return;
+  const elapsed = Date.now() - hackState.startTime;
+  const pct = Math.max(0, 1 - elapsed/hackState.timeLimit);
+  const fill = document.getElementById('hack-fill');
+  if(fill) {
+    fill.style.width = (pct*100)+'%';
+    fill.style.background = pct < 0.3 ? 'var(--red)' : pct < 0.6 ? 'var(--orange)' : 'var(--green)';
+  }
+  if(pct <= 0) hackFail('Time expired!');
+}
+
+function hackSuccess() {
+  hackState.done = true;
+  clearInterval(hackState.timer);
+  hackState.computer.hacked = true;
+  G.computersHacked++;
+  G.hackInProgress = false;
+  closeHackScreen();
+  setActionText(`${hackState.computer.label} BREACHED! ${5 - G.computersHacked} terminals remain.`, 'green');
+  if(G.computersHacked >= 5) activateExits();
+  G.beast.speed *= 1.08; // beast gets faster
+}
+
+function hackFail(reason) {
+  if(hackState.done) return;
+  hackState.done = true;
+  clearInterval(hackState.timer);
+  G.hackInProgress = false;
+  closeHackScreen();
+  setActionText(`HACK FAILED — ${reason}. Marcus is getting closer...`, 'red');
+  // Beast gets a speed boost
+  G.beast.speed *= 1.15;
+}
+
+function closeHackScreen() {
+  document.getElementById('hack-screen').classList.remove('active');
+}
+
+document.getElementById('hack-abort').onclick = () => {
+  if(!hackState.done) {
+    hackState.done = true;
+    clearInterval(hackState.timer);
+    G.hackInProgress = false;
+    closeHackScreen();
+    setActionText('Hack aborted.', 'red');
+  }
+};
+
+// ═══════════════════════════════════════════════
+// END GAME
+// ═══════════════════════════════════════════════
+function endGame(won, partialLoss=false) {
+  const elapsed = Math.floor((Date.now() - G.startTime)/1000);
+  const mins = Math.floor(elapsed/60), secs = elapsed%60;
+  const frozen = G.allSurvivors().filter(s => s.status === 'frozen');
+  const escaped = G.allSurvivors().filter(s => s.status === 'escaped');
+
+  setTimeout(() => {
+    document.getElementById('end-screen').classList.add('active');
+    const title = document.getElementById('end-title');
+    const story = document.getElementById('end-story');
+    const stats = document.getElementById('end-stats');
+
+    if(won && !partialLoss) {
+      title.textContent = 'BREACH COMPLETE';
+      title.className = 'end-title good';
+      story.innerHTML = `The blast doors groaned open as your team sprinted into the void corridors.<br><br>
+      Marcus — whatever Marcus had become — let out a sound that wasn't quite human as you disappeared into the emergency pods.<br><br>
+      Three days later, a recovery ship found the signal beacon. All survivors made it.<br><br>
+      <b style="color:var(--cyan)">The facility was sealed. Marcus is still inside.</b><br><br>
+      <span style="color:var(--dim);font-size:12px">They say sometimes, deep in static, you can hear him whispering coordinates.</span>`;
+    } else if(won && partialLoss) {
+      title.textContent = 'PARTIAL ESCAPE';
+      title.className = 'end-title good';
+      story.innerHTML = `You made it out.<br><br>
+      But ${frozen.map(f=>f.name).join(', ')} didn't.<br><br>
+      The cryo-tubes sealed automatically as you crossed the threshold. You watched through the porthole as the facility began its ascent — a slow, silent drift toward the outer dark.<br><br>
+      <b style="color:var(--frozen)">Somewhere between Neptune and Pluto, ${frozen.length} tube${frozen.length>1?'s':''}${frozen.length>1?' drift':' drifts'} in perfect silence.</b><br><br>
+      <span style="color:var(--dim);font-size:12px">You got out. Some days, that doesn't feel like winning.</span>`;
+    } else {
+      title.textContent = 'FACILITY SEALED';
+      title.className = 'end-title bad';
+      story.innerHTML = `The terminals went dark. The emergency override failed.<br><br>
+      Marcus stood at the center of the facility, calm, smiling — the expression he always wore when he'd solved something.<br><br>
+      <b style="color:var(--red)">The cryo-tubes activated simultaneously.</b><br><br>
+      The facility detached from its moorings at 03:47 UTC.<br><br>
+      Destination: Unknown. Beyond the heliopause. Beyond reach.<br><br>
+      <span style="color:var(--dim);font-size:12px">No distress signal was ever received. The facility does not appear on any star chart.</span>`;
+    }
+
+    stats.innerHTML = `
+      <div class="stat-box"><div class="sv">${escaped.length}/${G.allSurvivors().length}</div><div class="sl">ESCAPED</div></div>
+      <div class="stat-box"><div class="sv">${G.computersHacked}/5</div><div class="sl">HACKED</div></div>
+      <div class="stat-box"><div class="sv">${mins}:${String(secs).padStart(2,'0')}</div><div class="sl">RUNTIME</div></div>
+      <div class="stat-box"><div class="sv">${frozen.length}</div><div class="sl">FROZEN</div></div>
+    `;
+  }, 1000);
+}
+
+function showAlert(msg, duration) {
+  setActionText(msg, 'red');
+}
+
+// ═══════════════════════════════════════════════
+// TITLE SCREEN LOGIC
+// ═══════════════════════════════════════════════
+let selectedSurvivor = null;
+
+document.querySelectorAll('.survivor-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.survivor-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedSurvivor = parseInt(card.dataset.id);
+    document.getElementById('start-btn').disabled = false;
+  });
+});
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  if(selectedSurvivor === null) return;
+  document.getElementById('title-screen').classList.remove('active');
+  initGame(selectedSurvivor);
+});
+
+// Keyboard movement support
+document.addEventListener('keydown', e => {
+  if(G.over || G.hackInProgress || !G.playerPos) return;
+  if(G.player.status !== 'alive') return;
+  const m = 0.08;
+  if(e.key === 'ArrowUp' || e.key==='w') movePlayer(0,-m);
+  if(e.key === 'ArrowDown' || e.key==='s') movePlayer(0,m);
+  if(e.key === 'ArrowLeft' || e.key==='a') movePlayer(-m,0);
+  if(e.key === 'ArrowRight' || e.key==='d') movePlayer(m,0);
+  if(e.key === 'e' || e.key === 'Enter') {
+    if(G.nearestComputer && !G.nearestComputer.hacked) startHack(G.nearestComputer);
+    if(G.nearExit) doEscape();
+  }
+});
+</script>
+</body>
+</html>
